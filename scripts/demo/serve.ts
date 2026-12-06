@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -44,15 +45,17 @@ const geocoderUrl = process.env['GEOCODER_DATABASE_URL'];
 const geocoder = geocoderUrl ? createTigerGeocoder({ connectionString: geocoderUrl }) : undefined;
 
 const publicUrl = `http://127.0.0.1:${port}`;
+// New each time the demo starts on this machine; printed below so the reset can be tried.
+const resetKey = randomBytes(12).toString('hex');
 const app = await createDemoApp({
   owner, service, adminService, publicUrl, codeUrl: 'https://github.com/chopscales-gif/disaster-housing-match',
   ...(geocoder ? { geocoder } : {}),
-  cronSecret: 'local-demo-reset', resetDatabase: () => remakeDemoDatabase(ownerUrl, migrations),
+  cronSecret: resetKey, resetDatabase: () => remakeDemoDatabase(ownerUrl, migrations),
 });
 const server = createServer((req, res) => app.handle(req, res));
 server.listen(port, '127.0.0.1', () => {
   console.log(`The demo is running at ${publicUrl}/ ${geocoder ? '(with street data)' : '(no street data: places are given as coordinates)'}. Ctrl-C stops it.`);
-  console.log(`To clear every copy: curl -H "Authorization: Bearer local-demo-reset" ${publicUrl}/cron/reset`);
+  console.log(`To clear every copy, send ${publicUrl}/cron/reset with the header Authorization: Bearer ${resetKey}`);
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

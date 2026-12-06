@@ -1,0 +1,4 @@
+# Findings reviewed and judged not to be secrets. One line per finding: commit:file:rule:line.
+# A sample reset command printed by the local demo runner, with the fixed placeholder the runner used on this
+# machine only ("local-demo-reset"). The runner now makes a random key each time it starts.
+edaa7270ca441b7244eb5677aa592c95305de23b:scripts/demo/serve.ts:curl-auth-header:55
