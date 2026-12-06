@@ -1,0 +1,484 @@
+<title>DLTH Housing Layer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column, 68ch, with diagrams and tables allowed to run wider inside their own scrolling frames. */
+:root {
+  --bg: #f7f9fb;
+  --surface: #ffffff;
+  --fg: #16212e;
+  --muted: #52606f;
+  --rule: #d5dce4;
+  --accent: #0b5d6b;
+  --accent-soft: #e2f0f2;
+  --built: #1f6b3a;
+  --built-soft: #e3f2e7;
+  --not: #8a4a12;
+  --not-soft: #f7ebdc;
+  --display: "Merriweather", Georgia, "Times New Roman", serif;
+  --body: "Public Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10171f; --surface: #18222d; --fg: #e6ecf2; --muted: #9fadbb; --rule: #2c3947;
+    --accent: #6cc5d3; --accent-soft: #15333a; --built: #7fd19a; --built-soft: #173322;
+    --not: #e9b27a; --not-soft: #3a2a17; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10171f; --surface: #18222d; --fg: #e6ecf2; --muted: #9fadbb; --rule: #2c3947;
+  --accent: #6cc5d3; --accent-soft: #15333a; --built: #7fd19a; --built-soft: #173322;
+  --not: #e9b27a; --not-soft: #3a2a17; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--body); font-size: 17px; line-height: 1.6;
+  padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 68ch; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+main > * { margin: 0; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.25; }
+h1 { font-size: 2.1rem; font-weight: 900; }
+h2 { font-size: 1.4rem; font-weight: 700; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; font-weight: 700; margin-top: 12px; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+code { font-family: var(--mono); font-size: .86em; background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+ul, ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.note { background: var(--accent-soft); padding: 14px 16px; border-radius: 4px; }
+.frame { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; padding: 16px; }
+.frame pre.mermaid { margin: 0; font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 520px; text-align: center; }
+figure { display: flex; flex-direction: column; gap: 8px; }
+figcaption { font-size: .88rem; color: var(--muted); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+th { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+.tag { display: inline-block; font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; white-space: nowrap; }
+.tag.built { background: var(--built-soft); color: var(--built); }
+.tag.not { background: var(--not-soft); color: var(--not); }
+nav ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 20px; font-size: .95rem; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<main>
+  <p class="eyebrow">Internal note · code as of 24 November 2026</p>
+  <h1>How the housing data and matching layer works</h1>
+  <p class="lede">What has been built for FEMA Direct Lease temporary housing, drawn from the code. Every diagram names the file or table it describes.</p>
+
+  <div class="note">
+    <strong>Read this first.</strong> Everything here has run on made-up data only, on development machines. No real survivor data, no real listing feed, no FEMA system and no real identity provider has been connected. The automated tests number 615 without a database and 584 against one, and run on every change with a lint, dependency and secret scans.
+  </div>
+
+  <nav aria-label="Contents">
+    <ol>
+      <li><a href="#whole">1. The whole system</a></li>
+      <li><a href="#intake">2. Path of one listing record</a></li>
+      <li><a href="#oneunit">3. One unit from several sources</a></li>
+      <li><a href="#status">4. A unit's status</a></li>
+      <li><a href="#vacancy">5. Keeping vacancy current</a></li>
+      <li><a href="#matching">6. How a match is decided</a></li>
+      <li><a href="#placement">7. Holds and leases</a></li>
+      <li><a href="#review">8. What a reviewer decides</a></li>
+      <li><a href="#signin">9. Staff sign-in</a></li>
+      <li><a href="#separation">10. Keeping disasters apart</a></li>
+      <li><a href="#settings">11. Settings awaiting FEMA</a></li>
+      <li><a href="#notbuilt">12. What is not built</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="whole">1. The whole system</h2>
+  <p>One application in separate parts, sharing one PostgreSQL 17 database with PostGIS. It is written in TypeScript on Node 22. Each part is a folder under <code>src/</code>.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart LR
+  subgraph SRC["Sources"]
+    O["Owner screen<br/>(src/owner)"]
+    F["Feed in the RESO standard"]
+  end
+  subgraph APP["src/"]
+    I["intake<br/>convert, place on map,<br/>join, rent limit, program fit"]
+    R["registry<br/>units, history, audit"]
+    M["matching<br/>filter, place, arrange"]
+    P["placement<br/>holds and leases"]
+    V["review screen<br/>reviewer and caseworker pages"]
+    A["auth<br/>staff sign-in"]
+  end
+  G[("Geocoder database<br/>Census street data")]
+  H[("HUD Fair Market Rent file")]
+  O --> I
+  F --> I
+  I --> R
+  G --> I
+  H --> I
+  R --> M
+  M -->|"proposal"| P
+  P --> R
+  V -->|"decisions"| I
+  V -->|"holds"| P
+  A --> V
+    </pre></div>
+    <figcaption>The parts and what passes between them. Only two source adapters exist: landlord entry and a RESO-standard feed, both fed with made-up records.</figcaption>
+  </figure>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Folder</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/intake</code></td><td>Gets a record from a source into the registry, or stores why it could not.</td></tr>
+        <tr><td><code>src/registry</code></td><td>All database access. Every call runs inside <code>withDisaster</code>, scoped to one disaster and one named actor.</td></tr>
+        <tr><td><code>src/matching</code></td><td>The engine. Pure functions with no database or network.</td></tr>
+        <tr><td><code>src/placement</code></td><td>A unit set aside for a household, and what became of it.</td></tr>
+        <tr><td><code>src/review</code></td><td>The staff screen: the review queue and the caseworker's pages.</td></tr>
+        <tr><td><code>src/auth</code></td><td>Who is using a screen, proved by an identity provider, and whether staff were given access to this disaster.</td></tr>
+        <tr><td><code>src/admin</code></td><td>The administrator screen: gives and takes away the reviewer and caseworker roles, on a database role that reads no housing data.</td></tr>
+        <tr><td><code>src/feeds</code></td><td>Fetches a licensed listing feed into intake on a schedule. Run only against a stand-in.</td></tr>
+        <tr><td><code>src/manager</code></td><td>For managers with many units: a spreadsheet upload on the owner screen, and an API their software sends units to with a key.</td></tr>
+        <tr><td><code>src/messaging</code></td><td>Sends vacancy requests with a one-time answer link. A stand-in sender only.</td></tr>
+        <tr><td><code>src/routing</code></td><td>Drive times for matching from a routing service on OpenStreetMap Utah data, kept with each run.</td></tr>
+        <tr><td><code>src/schools</code></td><td>School districts of units and households' schools, from Census boundaries, looked up before a run and kept with it.</td></tr>
+        <tr><td><code>src/owner</code></td><td>The owner screen: an owner or manager signs in, offers a unit, changes it, confirms it is still available or withdraws it, each as a record through intake.</td></tr>
+        <tr><td><code>src/domain</code></td><td>Types, the matching policy and its defaults, unit status rules.</td></tr>
+        <tr><td><code>db/migrations</code></td><td>The schema, 30 files. An applied file is never edited.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="intake">2. Path of one listing record</h2>
+  <p>Every record goes through <code>ingestRecord</code> in <code>src/intake/pipeline.ts</code>. Whichever step it stops at, the record is stored in <code>raw_records</code> with the outcome and the reason, and a checksum the database verifies.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart TD
+  S["Record arrives"] --> A1["1. Adapter converts it"]
+  A1 -->|"cannot be read"| RJ["rejected, waits for a reviewer"]
+  A1 --> A2{"2. Entered by a person?<br/>Account named and owns the submission?"}
+  A2 -->|"no"| RJ
+  A2 -->|"yes, or a feed"| A3{"3. A removal, or sent before?"}
+  A3 -->|"yes"| AG["Records that arrive again:<br/>updated, duplicate, removed,<br/>paused, ignored or rejected"]
+  A3 -->|"no"| A4{"4. Can it be placed on the map?"}
+  A4 -->|"address not placed with confidence,<br/>or its own map point disagrees with its address"| RJ
+  A4 -->|"yes"| A5{"5. Could it be a unit already held?"}
+  A5 -->|"exactly one unit, every check passes"| J["joined: updated or duplicate"]
+  A5 -->|"could be, but not certain"| RJ
+  A5 -->|"nothing it could be"| A6{"6. Fair Market Rent found<br/>for location and bedrooms?"}
+  A6 -->|"no area, or more than one"| RJ
+  A6 -->|"yes"| A7["7. Classify program fit<br/>from the property's use"]
+  A7 --> A8["8. Register unit and contact,<br/>record vacancy confirmation"]
+  A8 --> OK["accepted"]
+    </pre></div>
+    <figcaption>The eight steps of <code>ingestRecord</code>. Records under one identifier, and records for one street address, are taken one at a time so two arriving together cannot both register the unit.</figcaption>
+  </figure>
+  <h3>What each step relies on</h3>
+  <ul>
+    <li><strong>Map location.</strong> Worked out from Census TIGER/Line street data held in a separate database, so no address leaves the system. Only Utah is loaded. On two samples of real Utah addresses (2,740 and 2,715), 74.6% and 74.9% were accepted. The rest are refused and go to a person.</li>
+    <li><strong>Rent limit.</strong> HUD's fiscal year 2027 county file. A unit keeps a record of which rent area and file its limit came from. Above 100% of Fair Market Rent is marked as needing regional approval, above 200% headquarters approval.</li>
+    <li><strong>Program fit.</strong> Vacation rental, corporate housing or second home is Direct Lease. An ordinary rental is a Rental Assistance referral. Not stated is undetermined and is never matched until a reviewer decides.</li>
+  </ul>
+
+  <h2 id="oneunit">3. One unit from several sources</h2>
+  <p>The same unit can arrive from an owner, a manager and a feed. Each source record that carries a unit is a row in <code>unit_sources</code>, holding what that source itself says. The unit's own values are worked out from its links by <code>deriveMaster</code> in <code>src/registry/master.ts</code>, and <code>units.value_origins</code> records which link each value came from.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart TD
+  N["New record with an address"] --> C{"Does a held unit share<br/>street, unit and ZIP?"}
+  C -->|"no, and no building match"| NEW["Carry on as a new unit"]
+  C -->|"same street and ZIP, but only one side names a unit"| B{"Does anything compared differ?"}
+  B -->|"no"| REV["rejected for review:<br/>a person says same or different"]
+  B -->|"yes"| NEW
+  C -->|"yes"| K{"Exactly one such unit?<br/>Not withdrawn?<br/>Not already listed by this source?"}
+  K -->|"no"| REV
+  K -->|"yes"| CH{"Location within 250 m<br/>Bedrooms equal<br/>Bathrooms equal<br/>Living area within 10%"}
+  CH -->|"any check fails"| REV
+  CH -->|"all pass"| JOIN["Join. Work the unit out again<br/>from all its sources"]
+    </pre></div>
+    <figcaption><code>candidates.ts</code> and <code>merge-checks.ts</code>. Intake never joins on a score. A rent more than 10% apart does not stop a join; it is shown on the unit page.</figcaption>
+  </figure>
+  <h3>Whose word is taken when sources disagree</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Value</th><th>Order of precedence</th></tr></thead>
+      <tbody>
+        <tr><td>Rent, pets, lease length, date available, furnished, utilities, parking, property use</td><td>Owner entry, manager sync, MLS, rental-data API</td></tr>
+        <tr><td>Bedrooms, bathrooms, living area, year built, property type, floor</td><td>MLS, manager sync, owner entry, rental-data API</td></tr>
+        <tr><td>Accessibility, per feature</td><td>The strongest evidence, whoever states it</td></tr>
+        <tr><td>Address</td><td>The record the unit was registered from</td></tr>
+        <tr><td>Map location</td><td>Fixed when the unit is registered</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Four source classes exist in the schema. Adapters exist for two of them. A link whose source has said the unit is gone decides nothing.</p>
+
+  <h2 id="status">4. A unit's status</h2>
+  <p>A unit is in one of five states. The allowed moves are a table in <code>src/domain/status.ts</code>, and every move is a row in <code>unit_status_events</code>.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> available : registered
+  available --> paused : a source says gone
+  available --> held : caseworker places a hold
+  available --> withdrawn : its landlord withdraws it
+  paused --> available : landlord confirms, or reviewer restores
+  paused --> withdrawn : landlord says no longer vacant
+  held --> available : declined, released or expired
+  held --> leased : lease recorded
+  held --> withdrawn : landlord withdraws
+  leased --> available : lease ends
+  leased --> withdrawn
+  withdrawn --> available : reviewer relists
+    </pre></div>
+    <figcaption>A paused unit is never held or leased. A withdrawn or leased unit can come back only as available, never straight to held.</figcaption>
+  </figure>
+  <p>Only one thing withdraws a unit: its landlord withdrawing the record it was registered from. Any other "gone" pauses it. If the unit is held or leased at the time, the status stays and the "gone" is kept, pausing the unit when it comes back on offer.</p>
+
+  <h2 id="vacancy">5. Keeping vacancy current</h2>
+  <p>A feed reports what a listing system last recorded, not whether a unit is empty today. Four rules in <code>src/intake</code> deal with that.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart LR
+  subgraph IN["What comes in"]
+    X1["A source says gone"]
+    X2["A listing is missing<br/>from a feed's full run"]
+    X3["A confirmation is 48 hours old"]
+    X4["A record older than<br/>one already received"]
+  end
+  X1 --> PA["Unit paused"]
+  X2 --> RC{"Run complete, and not missing<br/>more than 5 listings and 20%?"}
+  RC -->|"yes"| PA
+  RC -->|"no"| HOLD["Nothing changes until<br/>a person applies it"]
+  PA --> Q["Vacancy request recorded,<br/>due at once"]
+  X3 --> Q
+  Q -.->|"sending is not built"| L["Landlord answers"]
+  L -->|"still vacant"| AV["Available, and confirmed"]
+  L -->|"no longer vacant"| WD["Withdrawn"]
+  X4 --> LATE{"Says something new?"}
+  LATE -->|"no"| IG["ignored"]
+  LATE -->|"yes"| RV["Waits for a reviewer"]
+    </pre></div>
+    <figcaption><code>reconcile.ts</code>, <code>vacancy.ts</code> and <code>sightings.ts</code>. Matching offers a unit only if its confirmation is no more than 72 hours old.</figcaption>
+  </figure>
+  <p>Requests go out in this order: units a source has said are gone, then units showing in more independent sources, then units never confirmed, then the oldest confirmation. Nothing fetches a feed and nothing sends a request yet. Whatever talks to a feed hands the full set in, and whatever sends messages reads the queue.</p>
+
+  <h2 id="matching">6. How a match is decided</h2>
+  <p>Rules written by people, in <code>src/matching</code>. No machine learning. The engine reads nothing but its inputs, so the same inputs always give the same result.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart TD
+  IN["Waiting households and units<br/>for one disaster"] --> F["1. Filter (eligibility.ts)<br/>eleven requirements, all checked every time"]
+  F --> PL["2. Place (assignment.ts)<br/>priority order: FEMA tier,<br/>then accessibility requirements,<br/>then earliest registration"]
+  PL --> AR["3. Arrange (ranking.ts)<br/>lowest total straight-line distance<br/>to each household's key places"]
+  AR --> OUT["Proposal with reasons"]
+  OUT --> ST[("match_runs and match_results:<br/>policy, clock, inputs with checksum,<br/>every outcome")]
+  OUT --> CW["A caseworker decides.<br/>The run itself changes nothing."]
+    </pre></div>
+    <figcaption>A household with a unit held or leased, or one a person has closed, is not in the run.</figcaption>
+  </figure>
+  <h3>The eleven requirements</h3>
+  <ol>
+    <li>Same disaster</li>
+    <li>Unit is available</li>
+    <li>Classified for Direct Lease</li>
+    <li>Vacancy confirmed within 72 hours</li>
+    <li>Inside the declared area or the commute perimeter</li>
+    <li>Enough bedrooms, at two persons per bedroom. A studio is offered to one or two, with a flag.</li>
+    <li>Every accessibility feature the household requires, at the evidence level set</li>
+    <li>Pets accepted</li>
+    <li>Rent within limits</li>
+    <li>Can be moved into on the day of the run, counted on the disaster's local calendar</li>
+    <li>No stated minimum lease above 18 months</li>
+  </ol>
+  <p>A unit this household was offered and declined fails one more requirement for that household.</p>
+  <h3>How accessible units are kept free</h3>
+  <p>Each accessibility feature a household did not ask for counts as 2,000 metres of added distance, so an accessible unit is left free when another unit is near enough. If such a unit is still proposed to a household with no requirements while one with requirements waits, the proposal is flagged for a person.</p>
+  <h3>The places distance is measured to</h3>
+  <p>The policy in <code>src/domain/policy.ts</code> names five kinds: damaged dwelling, school, work, medical and other. All five carry a weight of 1.</p>
+  <h3>School districts</h3>
+  <p>With <code>checkSchoolDistricts</code> on, a proposed unit in a different school district from a household's school is flagged, naming both districts (<code>src/matching/schools.ts</code>). Under the McKinney-Vento Act a displaced child may stay at the school they attend, and two districts then share the cost of getting them there (42 U.S.C. 11432(g)(1)(J)(iii)). The flag never blocks a match or changes which unit is proposed. The districts come from Census TIGER/Line 2026 boundaries, Utah loaded. Attendance zones are not used: the only national set dates from 2015-16.</p>
+
+  <h2 id="placement">7. Holds and leases</h2>
+  <p>A placement is what a person does with a proposal. Code in <code>src/placement/placements.ts</code>, rows in <code>placements</code> and <code>placement_events</code>.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> held : placeHold, every check made again
+  held --> held : extendHold, up to 2 times, 72 hours each
+  held --> leased : confirmLease
+  held --> declined : declineHold
+  held --> released : releaseHold
+  held --> expired : 72 hours pass, checked every 60 seconds
+  held --> withdrawn : unit withdrawn
+  leased --> ended : endLease
+  leased --> withdrawn : unit withdrawn
+  declined --> [*]
+  released --> [*]
+  expired --> [*]
+  ended --> [*]
+  withdrawn --> [*]
+    </pre></div>
+    <figcaption>Every step but the first needs a reason. Each writes an event row, an audit entry and the unit's status change in one transaction.</figcaption>
+  </figure>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>How a hold ends</th><th>Unit</th><th>May the pair be proposed again</th></tr></thead>
+      <tbody>
+        <tr><td>Declined by household, landlord or FEMA</td><td>Available</td><td>No, until a person allows it</td></tr>
+        <tr><td>Released for any other reason</td><td>Available</td><td>Yes</td></tr>
+        <tr><td>Time runs out</td><td>Available</td><td>Yes, until it has happened twice</td></tr>
+        <tr><td>Lease recorded</td><td>Leased</td><td>Household is out of matching</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A hold is refused if the newest run now proposes a different unit, the household is closed or already placed, the pair was declined, or the unit fails any eligibility check at that moment. When two people take up the same proposal at once, one gets the hold. "Leased" is a person's entry. No lease document, date or term is held.</p>
+
+  <h2 id="review">8. What a reviewer decides</h2>
+  <p>Three things wait in the queue: rejected records, available units with no program fit, and paused units. Twelve decisions exist in <code>src/review/decisions.ts</code>. Each is one append-only row in <code>review_decisions</code> and one audit entry, in the same transaction as what it changed.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Decision</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Close</td><td>The record leaves the queue. Nothing changes.</td></tr>
+        <tr><td>Run again</td><td>The stored record goes through intake unchanged, under the rules in place now.</td></tr>
+        <tr><td>Give a map location</td><td>The reviewer types coordinates and where they came from, sees what the street data has at that point, and confirms.</td></tr>
+        <tr><td>Same unit</td><td>Joins the record to the unit the reviewer picks, whatever the checks said.</td></tr>
+        <tr><td>Different unit</td><td>Remembers the pair as different for good and registers the record as its own unit. Cannot be taken back.</td></tr>
+        <tr><td>Take a record off a unit</td><td>Undoes a wrong join. The unit is worked out again from the records left.</td></tr>
+        <tr><td>Relist</td><td>A withdrawn unit becomes available from a record that offers it again.</td></tr>
+        <tr><td>Apply an older record</td><td>Applies a record its source changed earlier than one already received.</td></tr>
+        <tr><td>Restore a paused unit</td><td>Puts it back when the source is believed wrong. It is not a vacancy confirmation.</td></tr>
+        <tr><td>Merge a unit into another</td><td>Makes two units that are one dwelling one again, taking back a wrong "different unit". All or nothing.</td></tr>
+        <tr><td>Vouch for an account</td><td>Where a source makes new accounts wait, lets a new owner's units through after a reviewer is satisfied the person may let them.</td></tr>
+        <tr><td>Set program fit</td><td>Direct Lease or Rental Assistance referral, for a unit no rule could classify.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A rejected record is decided once. The database refuses a second decision, so two reviewers cannot both act on it. The queue shows 200 items at a time, oldest first, with no search or filter.</p>
+
+  <h2 id="signin">9. Staff sign-in</h2>
+  <p>The system holds no passwords. Staff are proved by an outside identity provider using OpenID Connect, and let in only if an administrator has given them access to that disaster. Code in <code>src/auth</code>.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+sequenceDiagram
+  participant AD as Administrator
+  participant ST as Staff member
+  participant SC as Staff screen
+  participant IP as Identity provider
+  participant DB as Database
+  AD->>DB: Grant access: issuer, subject, disaster, role
+  ST->>SC: Open the screen
+  SC->>IP: Send to sign in (authorization code, PKCE, state, nonce)
+  IP->>SC: Return with a code
+  SC->>IP: Exchange the code
+  IP->>SC: Identity token
+  SC->>SC: Check signature, issuer, audience, expiry, nonce, sign-in time
+  SC->>DB: Is there a standing grant for this issuer and subject?
+  DB->>SC: Yes, as reviewer or caseworker
+  SC->>DB: Start session, store only the hash of its token
+  SC->>ST: Session cookie
+  ST->>SC: Each later request
+  SC->>DB: Session still good? Grant still stands?
+    </pre></div>
+    <figcaption>Nothing the provider says decides what a person may do. It says who they are. Access is the grant.</figcaption>
+  </figure>
+  <ul>
+    <li>Two roles: reviewer, who decides what enters the inventory, and caseworker, who holds units for households.</li>
+    <li>A session ends after 30 minutes unused, or 12 hours after the person signed in at the provider.</li>
+    <li>Access is given and taken away from the command line by whoever holds the owner's login. The screen's own login cannot change grants.</li>
+    <li>Tested only against a stand-in provider written for this project. OpenID Connect only, not SAML.</li>
+  </ul>
+
+  <h2 id="separation">10. Keeping disasters apart</h2>
+  <p>Separation is enforced by the database, not only by application code.</p>
+  <figure>
+    <div class="frame"><pre class="mermaid">
+flowchart TD
+  SV["Staff screen starts"] --> CK{"Connected as a login that<br/>row-level security can hold back?<br/>(src/db/restricted.ts)"}
+  CK -->|"no"| STOP["Refuses to start"]
+  CK -->|"yes"| RQ["A request arrives"]
+  RQ --> WD["withDisaster: open a transaction,<br/>set the disaster and the actor"]
+  WD --> RLS["Row-level security: every table shows<br/>only rows of that disaster"]
+  RLS --> CH["The change"]
+  CH --> AU["Audit row and history row,<br/>same transaction"]
+  AU --> CM["Commit"]
+  CH -.->|"update or delete of history"| NO["Refused by a trigger.<br/>The application role has no delete right."]
+    </pre></div>
+    <figcaption>Before a scope is set, the service login can read nothing.</figcaption>
+  </figure>
+  <p>A household is held under a case identifier with its needs only: size, required accessibility features, pets, and the key places. There is no column for a name, Social Security number or date of birth.</p>
+  <h3>What the database holds</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Group</th><th>Tables</th></tr></thead>
+      <tbody>
+        <tr><td>Disaster and sources</td><td><code>disasters</code> <code>data_sources</code> <code>source_runs</code></td></tr>
+        <tr><td>Records received</td><td><code>raw_records</code></td></tr>
+        <tr><td>Units</td><td><code>units</code> <code>unit_sources</code> <code>unit_changes</code> <code>unit_status_events</code> <code>unit_distinctions</code> <code>unit_source_separations</code> <code>landlords</code></td></tr>
+        <tr><td>Vacancy</td><td><code>vacancy_confirmations</code> <code>vacancy_requests</code> <code>vacancy_set_asides</code></td></tr>
+        <tr><td>Rent limits</td><td><code>fmr_areas</code> <code>fmr_loads</code></td></tr>
+        <tr><td>Households and matching</td><td><code>households</code> <code>match_runs</code> <code>match_results</code></td></tr>
+        <tr><td>Placements</td><td><code>placements</code> <code>placement_events</code> <code>placement_clearances</code></td></tr>
+        <tr><td>Staff and decisions</td><td><code>staff_accounts</code> <code>staff_grants</code> <code>staff_sessions</code> <code>review_decisions</code></td></tr>
+        <tr><td>Owners</td><td><code>entry_accounts</code> <code>owner_sessions</code></td></tr>
+        <tr><td>Audit</td><td><code>audit_log</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="settings">11. Settings awaiting FEMA</h2>
+  <p>Every policy value is a setting, not code. These are the defaults in force. None has a source in FEMA policy unless stated, and each is an open question for FEMA (docs/ASSUMPTIONS.md).</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Persons per bedroom</td><td>2 (the HUD standard the guide cites)</td><td rowspan="9"><code>src/domain/policy.ts</code><br/>version <code>default-2026-11-23.3</code></td></tr>
+        <tr><td>Studio houses up to</td><td>2 persons, flagged</td></tr>
+        <tr><td>Regional approval above</td><td>100% of Fair Market Rent</td></tr>
+        <tr><td>Headquarters approval above</td><td>200% of Fair Market Rent (the guide)</td></tr>
+        <tr><td>Oldest vacancy confirmation</td><td>72 hours</td></tr>
+        <tr><td>Weakest accessibility evidence that counts</td><td>Landlord's statement</td></tr>
+        <tr><td>Accessible-unit priority</td><td>Within a priority tier</td></tr>
+        <tr><td>Unneeded accessibility feature</td><td>2,000 m each</td></tr>
+        <tr><td>Longest minimum lease, and months of assistance</td><td>18 and 18 (the guide)</td></tr>
+        <tr><td>A hold lasts</td><td>72 hours</td><td rowspan="3"><code>src/placement/policy.ts</code><br/>version <code>placement-2026-11-23.2</code></td></tr>
+        <tr><td>Extensions</td><td>2, of 72 hours each</td></tr>
+        <tr><td>Unanswered holds before a pair stops being proposed</td><td>2</td></tr>
+        <tr><td>Session limits</td><td>30 minutes unused, 12 hours in all</td><td><code>src/auth/policy.ts</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="notbuilt">12. What is built and what is not</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Intake data path</td><td><span class="tag built">Built</span></td><td>Landlord entry and RESO-standard feed adapters, on made-up records</td></tr>
+        <tr><td>Geocoding</td><td><span class="tag built">Built</span></td><td>Utah street data only</td></tr>
+        <tr><td>Rent limit</td><td><span class="tag built">Built</span></td><td>By county, New England town, the split county and territories. Not ZIP-code rents</td></tr>
+        <tr><td>One record per unit</td><td><span class="tag built">Built</span></td><td>A wrong "different unit" is put right by merging; a merge is undone one record at a time</td></tr>
+        <tr><td>Matching</td><td><span class="tag built">Built</span></td><td>Straight-line distance, or drive time in Utah. On a development laptop: 8,000 households in about 28 s, 32,000 in about 15 min</td></tr>
+        <tr><td>Holds and leases</td><td><span class="tag built">Built</span></td><td>No lease terms or documents</td></tr>
+        <tr><td>Review screen and staff sign-in</td><td><span class="tag built">Built</span></td><td>Never run against a real identity provider</td></tr>
+        <tr><td>Owner screen and owner sign-in</td><td><span class="tag built">Built</span></td><td>Never run against Login.gov. No proof an owner may let the unit</td></tr>
+        <tr><td>Separation, history, audit</td><td><span class="tag built">Built</span></td><td>One internal code review. Not penetration tested, not assessed against NIST SP 800-53</td></tr>
+        <tr><td>Fetching a feed on a schedule</td><td><span class="tag built">Built</span></td><td>Against a stand-in feed only</td></tr>
+        <tr><td>Any real source or feed licence</td><td><span class="tag not">Not built</span></td><td>No licence exists</td></tr>
+        <tr><td>Managers with many units</td><td><span class="tag built">Built</span></td><td>Spreadsheet upload and an API with keys; no vendor has used it</td></tr>
+        <tr><td>Sending vacancy requests, answering on a link</td><td><span class="tag built">Built</span></td><td>A stand-in sender writes to a file; no email or text service is chosen</td></tr>
+        <tr><td>Drive time</td><td><span class="tag built">Built</span></td><td>Utah only, no traffic or road closures</td></tr>
+        <tr><td>School district flag</td><td><span class="tag built">Built</span></td><td>Utah only. Charter schools are placed in the district their building is in</td></tr>
+        <tr><td>School attendance zones</td><td><span class="tag not">Not built</span></td><td>No current data; the only national set dates from 2015-16</td></tr>
+        <tr><td>Photo and floor-plan screening</td><td><span class="tag not">Not built</span></td><td></td></tr>
+        <tr><td>Lease documents, e-signature, case management handoff</td><td><span class="tag not">Not built</span></td><td>Outside this layer</td></tr>
+        <tr><td>Administrator screen</td><td><span class="tag built">Built</span></td><td>On a database role that reads no housing data</td></tr>
+        <tr><td>Web API</td><td><span class="tag not">Not built</span></td><td></td></tr>
+        <tr><td>Checks on every change</td><td><span class="tag built">Built</span></td><td>Types, lint, all tests, package signatures and known vulnerabilities, secrets, bill of materials. Not yet run on GitHub</td></tr>
+        <tr><td>Encrypted backups, proven restore</td><td><span class="tag built">Built</span></td><td>Every table's rows and contents checked after restore; rehearsed once. No schedule, second site or point-in-time recovery</td></tr>
+        <tr><td>Encryption at rest, key management, hosting</td><td><span class="tag not">Not built</span></td><td>Waits on FEMA's hosting decision</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The full list of assumptions, and how each could be wrong, is in <code>docs/ASSUMPTIONS.md</code>.</p>
+</main>

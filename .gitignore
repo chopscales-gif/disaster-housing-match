@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage/
+# OpenStreetMap routing data (scripts/routing/prepare.sh). About 1.5 GB.
+data/osrm/
+
+# Security reports and SBOMs (scripts/security). Made again on every run.
+reports/

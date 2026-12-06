@@ -1,0 +1,121 @@
+# Checks every push and pull request. What each job proves, and what it does
+# not, is in docs/security/README.md.
+#
+# Every action is pinned to the full commit of a release at least two weeks
+# old at the time it was chosen; scanner images are pinned by digest. The
+# token can only read the repository.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Weekly, so advisories published since the last push are seen without one.
+  schedule:
+    - cron: '17 9 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # gitleaks v8.30.1 and osv-scanner v2.7.0, by image index digest.
+  GITLEAKS: ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  OSV: ghcr.io/google/osv-scanner@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0
+
+jobs:
+  code:
+    name: Types, lint, unit tests, dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # No package may run an install script.
+      - run: npm ci --ignore-scripts
+      - name: Registry signatures and provenance of every installed package
+        run: npm audit signatures
+      - name: Known vulnerabilities in npm packages (GitHub advisories)
+        run: npm audit --audit-level=low
+      - name: Known vulnerabilities in npm packages (OSV)
+        run: |
+          mkdir -p reports/vulnerabilities
+          docker run --rm -v "$PWD/package-lock.json":/src/package-lock.json:ro "$OSV" \
+            scan source --lockfile /src/package-lock.json --format json > reports/vulnerabilities/npm.json
+          npx tsx scripts/security/summarise-osv.ts reports/vulnerabilities/npm.json
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Unit tests
+        run: npx vitest run --dir test/unit --reporter=default --reporter=junit --outputFile.junit=reports/tests/unit.xml
+      - name: Software bill of materials
+        run: bash scripts/security/sbom.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: code-reports
+          path: reports/
+          retention-days: 90
+
+  integration:
+    name: Integration tests on the database image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build and start the database (docker/db.Dockerfile)
+        run: docker compose up -d --wait db
+      # The geocoder, routing and school-district tests skip here: their data
+      # (Census and OpenStreetMap files, about 2 GB) is not loaded in CI.
+      - name: Integration tests, every result kept
+        run: |
+          mkdir -p reports/tests
+          npx vitest run --dir test/integration --no-file-parallelism \
+            --reporter=verbose --reporter=junit --outputFile.junit=reports/tests/integration.xml \
+            2>&1 | tee reports/tests/integration.log
+          exit "${PIPESTATUS[0]}"
+      - name: Database log
+        if: always()
+        run: docker compose logs db > reports/tests/database.log 2>&1
+      - name: Known vulnerabilities in the database image (reported, not failed on)
+        if: always()
+        run: |
+          mkdir -p reports/vulnerabilities
+          docker save "$(docker compose images -q db)" -o "$RUNNER_TEMP/db.tar"
+          docker run --rm -v "$RUNNER_TEMP":/img:ro "$OSV" scan image --archive /img/db.tar --format json \
+            > reports/vulnerabilities/database-image.json || true
+          npx tsx scripts/security/summarise-osv.ts reports/vulnerabilities/database-image.json \
+            | tee reports/vulnerabilities/database-image-summary.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integration-reports
+          path: reports/
+          retention-days: 90
+
+  secrets:
+    name: Secrets in history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: gitleaks over every commit, no network
+        run: docker run --rm --network none -v "$PWD":/repo:ro "$GITLEAKS" git /repo --redact --no-banner

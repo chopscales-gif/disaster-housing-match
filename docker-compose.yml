@@ -1,0 +1,35 @@
+# Local development database. Synthetic data only.
+services:
+  db:
+    build:
+      context: ./docker
+      dockerfile: db.Dockerfile
+    environment:
+      POSTGRES_USER: dlth
+      POSTGRES_PASSWORD: dlth_local_only
+      POSTGRES_DB: dlth
+    ports:
+      - "127.0.0.1:54417:5432"
+    # A named volume: `docker compose down` keeps it; only `down -v` or
+    # `docker volume rm` removes it. Back it up with `npm run db:backup`.
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dlth -d dlth"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Drive-time routing for matching (scripts/routing/prepare.sh builds its files first).
+  # OpenStreetMap data, (c) OpenStreetMap contributors, ODbL 1.0. Started only with --profile routing.
+  routing:
+    image: ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    profiles: ["routing"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1000", "/data/utah-latest.osrm"]
+    volumes:
+      - ./data/osrm:/data:ro
+    ports:
+      - "127.0.0.1:54500:5000"
+
+volumes:
+  dbdata:

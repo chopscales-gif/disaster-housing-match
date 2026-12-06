@@ -1,0 +1,3087 @@
+{
+ "ranAt": "2026-11-24T20:40:53.355Z",
+ "axeVersion": "4.14.1",
+ "browserVersion": "Chrome/158.0.8127.38",
+ "wcagTags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "pages": [
+  {
+   "page": "Sign in",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Sign in",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Sign in, after a session ended unused",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Sign in, after a session ended unused",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Your units, none yet",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Your units, none yet",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Offer a unit",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Offer a unit",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Offer a unit, with errors",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Offer a unit, with errors",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "A unit, just offered",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "A unit, just offered",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Change details",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Change details",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "select-name",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "A unit that needs confirming",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "A unit that needs confirming",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Your units, two offered",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Your units, two offered",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Withdraw refused",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Withdraw refused",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "definition-list",
+    "dlitem",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Not found",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Not found",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Send a spreadsheet",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-in-text-block",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Send a spreadsheet",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-in-text-block",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "scrollable-region-focusable",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(1) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Your own identifier for the unit: letters, digits, dot, dash or underscore, up to 100. Send it again to change the unit.</td>",
+       "target": [
+        "tr:nth-child(1) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(2) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>For example 12 Main Street</td>",
+       "target": [
+        "tr:nth-child(2) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(3) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Apartment, suite or unit</td>",
+       "target": [
+        "tr:nth-child(3) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(4) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(5) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Two letters, for example UT</td>",
+       "target": [
+        "tr:nth-child(5) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(6) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Five digits</td>",
+       "target": [
+        "tr:nth-child(6) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(7) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>vacation_rental, corporate_housing, second_home, ordinary_rental or other</td>",
+       "target": [
+        "tr:nth-child(7) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(8) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>0 for a studio</td>",
+       "target": [
+        "tr:nth-child(8) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(9) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>1.5 for one full and one half</td>",
+       "target": [
+        "tr:nth-child(9) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(10) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Dollars, for example 1850</td>",
+       "target": [
+        "tr:nth-child(10) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(11) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(12) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>YYYY-MM-DD; empty if free now</td>",
+       "target": [
+        "tr:nth-child(12) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(13) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(14) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>furnished, partly or unfurnished</td>",
+       "target": [
+        "tr:nth-child(14) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(15) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>house, apartment, condo, townhouse, duplex, manufactured_home or other</td>",
+       "target": [
+        "tr:nth-child(15) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(16) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(17) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(18) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>1 for the ground floor</td>",
+       "target": [
+        "tr:nth-child(18) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(19) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Separated by semicolons: electricity;gas;water;sewer;trash;internet, or none</td>",
+       "target": [
+        "tr:nth-child(19) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(20) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Separated by semicolons: dogs;cats;other</td>",
+       "target": [
+        "tr:nth-child(20) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(21) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(21) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(22) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(22) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<code>access_ground_floor_or_elevator</code>",
+       "target": [
+        "tr:nth-child(23) > td:nth-child(1) > code"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(23) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(23) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(24) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(24) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(25) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(25) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(26) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(26) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(27) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(27) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(28) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(28) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(29) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes, no, or empty if not sure</td>",
+       "target": [
+        "tr:nth-child(29) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(30) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>The name FEMA should ask for</td>",
+       "target": [
+        "tr:nth-child(30) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(31) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(32) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>Yes</td>",
+       "target": [
+        "tr:nth-child(33) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>email or text</td>",
+       "target": [
+        "tr:nth-child(33) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>No</td>",
+       "target": [
+        "tr:nth-child(34) > td:nth-child(2)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "12.0pt (16px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<td>yes if it could be moved into today</td>",
+       "target": [
+        "tr:nth-child(34) > td:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "advice": []
+  },
+  {
+   "page": "Spreadsheet results",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Spreadsheet results",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-allowed-attr",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "list",
+    "listitem",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size",
+    "td-headers-attr",
+    "th-has-data-cells"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, sent with no choice",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, sent with no choice",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "button-name",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "form-field-multiple-labels",
+    "html-has-lang",
+    "html-lang-valid",
+    "label",
+    "link-name",
+    "meta-viewport",
+    "nested-interactive",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, thank you",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, thank you",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, already answered",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Answer a vacancy request, already answered",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-hidden-body",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Signed out",
+   "viewport": "desktop",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  },
+  {
+   "page": "Signed out",
+   "viewport": "narrow",
+   "scrollsSideways": false,
+   "passed": [
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-required-attr",
+    "aria-roles",
+    "bypass",
+    "color-contrast",
+    "document-title",
+    "html-has-lang",
+    "html-lang-valid",
+    "link-name",
+    "meta-viewport",
+    "target-size"
+   ],
+   "failed": [],
+   "undecided": [],
+   "advice": []
+  }
+ ]
+}

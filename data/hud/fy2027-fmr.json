@@ -1,0 +1,35 @@
+{
+  "fiscalYear": 2027,
+  "file": "FY27_FMRs.xlsx",
+  "sha256": "423d1c6f8ef285a0fec63526768245396ec6fca0c9a086f21f709cc0ac89d1b7",
+  "publishedAt": "https://www.huduser.gov/portal/datasets/fmr.html",
+  "retrievedOn": "2026-11-21",
+  "notInEffect": [
+    { "hudAreaCode": "METRO19340M19340", "name": "Davenport-Moline-Rock Island, IA-IL MSA", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO21500M21500", "name": "Erie, PA MSA", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO31540M31540", "name": "Madison, WI HUD Metro FMR Area", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "NCNTY33013N33013", "name": "Merrimack County, NH", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO33340M33340", "name": "Milwaukee-Waukesha, WI MSA", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO37100M37100", "name": "Oxnard-Thousand Oaks-Ventura, CA MSA", "reason": "HUD lists this area (as \"Oxnard-Thousand Oaks-Ventura, CA HUD Metro FMR Area\") as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO38240M38240", "name": "Pinehurst-Southern Pines, NC MSA", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO14460MM6450", "name": "Portsmouth-Rochester, NH HUD Metro FMR Area", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO42020M42020", "name": "San Luis Obispo-Paso Robles, CA MSA", "reason": "HUD lists this area (as \"San Luis Obispo-Paso Robles-Arroyo Grande, CA MSA\") as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO41940M41940", "name": "San Jose-Sunnyvale-Santa Clara, CA HUD Metro FMR Area", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO31080MM5945", "name": "Santa Ana-Anaheim-Irvine, CA HUD Metro FMR Area", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "METRO42200M42200", "name": "Santa Maria-Santa Barbara, CA MSA", "reason": "HUD lists this area as one where FY 2026 rents remain in effect while it re-checks the FY 2027 rents." },
+    { "hudAreaCode": "NCNTY33009N33009", "name": "Grafton County, NH", "reason": "HUD lists ZIP Codes 03766 and 03784 in this county as places where FY 2026 rents remain in effect. Its list does not say whether the county-wide rent is affected, so the whole area is held back." }
+  ],
+  "notInEffectSource": {
+    "file": "Reevaluation-Requests-FY27-FMRs.pdf",
+    "sha256": "0e1c974df9388d7273be2de3679adb855db3ed1c3e9954babd4dfdc174220062",
+    "title": "Reevaluation Requests for FY 2027 Fair Market Rents",
+    "statedAsOf": "2026-10-01"
+  },
+  "countyParts": [
+    { "code": "29056", "partOf": "29055", "note": "HUD puts the Sullivan city part of Crawford County, Missouri in the St. Louis, MO-IL area and the rest of the county in its own area.", "place": "2971440" }
+  ],
+  "noCountyBoundary": [
+    { "code": "60999", "note": "HUD gives American Samoa one row for the whole territory. Census data divides it into districts.", "wholeState": "60" },
+    { "code": "69999", "note": "HUD gives the Northern Mariana Islands one row for the whole territory. Census data divides it into municipalities.", "wholeState": "69" }
+  ]
+}
