@@ -5,7 +5,7 @@ import { clearCookie, cookieNames, decodeAttempt, encodeAttempt, readCookie, set
 import { SignInFailed, type IdentityProvider } from '../../auth/identity-provider.js';
 import { assertSessionPolicy, DEFAULT_SESSION_POLICY, SIGN_IN_ATTEMPT_MINUTES, type SessionPolicy } from '../../auth/policy.js';
 import { actorFor, endSession, findGrantedAccount, formTokenFor, startSession, useSession, type SessionCheck } from '../../auth/sessions.js';
-import { FormTooLarge, formRefusal, LOOPBACK, readForm, screenOrigin, SECURITY_HEADERS, signInTracker } from '../../auth/web.js';
+import { checkBasePath, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
 import { audit, type DisasterSession } from '../../registry/repository.js';
 import { STYLESHEET } from '../../review/screen/style.js';
 import { AdminRefused, giveRole, listAccess, listUnitLimits, refusedSignIns, setUnitLimit, takeRole, withAdmin, type GrantForm } from '../access.js';
@@ -29,12 +29,25 @@ export interface AdminScreenOptions {
   identityProvider: IdentityProvider;
   sessionPolicy?: SessionPolicy;
   publicUrl?: string;
-  port: number;
+  /**
+   * 0 picks a free port. Null opens no port: requests are handed to `handle`
+   * by whatever serves them (the hosted demo, src/demo), and publicUrl is required.
+   */
+  port: number | null;
+  /** A path of its own under publicUrl, when the screen shares that address with others. See basePath in src/auth/web.ts. */
+  basePath?: string;
+  /** Whether sign-ins in progress are kept in memory. Default true. See ReviewScreenOptions.trackSignInsInMemory. */
+  trackSignInsInMemory?: boolean;
   onError?: (error: unknown) => void;
   clock?: () => Date;
 }
 
-export interface AdminScreen { url: string; close(): Promise<void> }
+export interface AdminScreen {
+  url: string;
+  /** Answers one request. See ReviewScreen.handle. */
+  handle(req: IncomingMessage, res: ServerResponse): void;
+  close(): Promise<void>;
+}
 
 const SIGN_IN_ACTOR = 'system: administrator sign-in';
 class SessionGone extends Error {}
@@ -46,6 +59,10 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
   const policy = options.sessionPolicy ?? DEFAULT_SESSION_POLICY;
   assertSessionPolicy(policy);
   if (options.publicUrl !== undefined) screenOrigin(options.publicUrl, 0);
+  if (options.port === null && options.publicUrl === undefined) throw new Error('A screen started with no port needs its public address.');
+  const basePath = checkBasePath(options.basePath);
+  const cookiePath = basePath || '/';
+  const tracking = options.trackSignInsInMemory ?? true;
   const asSystem = <T>(work: (s: DisasterSession) => Promise<T>) => withAdmin(pool, disasterId, SIGN_IN_ACTOR, work);
   const disaster = await asSystem(async (s) => {
     const row = (await s.client.query<{ declaration_number: string; name: string }>('SELECT declaration_number, name FROM disasters WHERE id = $1', [disasterId])).rows[0];
@@ -54,16 +71,17 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
   });
 
   let origin = new URL(`http://${LOOPBACK}`);
-  let cookies = cookieNames(origin);
+  let cookies = cookieNames(origin, basePath);
   let secure = false;
   const csp = `default-src 'none'; style-src 'self'; form-action 'self'${provider.signOutOrigin ? ` ${provider.signOutOrigin}` : ''}; base-uri 'none'; frame-ancestors 'none'`;
   const headers = () => ({ ...SECURITY_HEADERS, 'Content-Security-Policy': csp, ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
-  const send = (res: ServerResponse, status: number, body: string, type = 'text/html; charset=utf-8') => {
+  const send = (res: ServerResponse, status: number, page: string, type = 'text/html; charset=utf-8') => {
+    const body = type.startsWith('text/html') ? underBase(page, basePath) : page;
     res.writeHead(status, { ...headers(), 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
   };
   const redirect = (res: ServerResponse, to: string, status = 303) => {
-    res.writeHead(status, { ...headers(), Location: to, 'Content-Length': 0 });
+    res.writeHead(status, { ...headers(), Location: locationUnderBase(to, basePath), 'Content-Length': 0 });
     res.end();
   };
   const signIns = signInTracker(SIGN_IN_ATTEMPT_MINUTES);
@@ -73,13 +91,13 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
   async function signInCallback(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const now = clock();
     const attempt = decodeAttempt(readCookie(req.headers.cookie, cookies.attempt), now, SIGN_IN_ATTEMPT_MINUTES);
-    res.appendHeader('Set-Cookie', clearCookie(cookies.attempt, { secure }));
-    if (!attempt || !signIns.take(attempt.state, now)) {
+    res.appendHeader('Set-Cookie', clearCookie(cookies.attempt, { secure, path: cookiePath }));
+    if (!attempt || (tracking && !signIns.take(attempt.state, now))) {
       return send(res, 400, adminPublicMessage('Sign-in not completed', `The sign-in was not started in this browser, took longer than ${SIGN_IN_ATTEMPT_MINUTES} minutes, or has already been used. Start again.`));
     }
     let identity;
     try {
-      identity = await provider.complete(`${origin.origin}/sign-in/callback`, url.searchParams, attempt);
+      identity = await provider.complete(`${origin.origin}${basePath}/sign-in/callback`, url.searchParams, attempt);
     } catch (error) {
       if (!(error instanceof SignInFailed)) throw error;
       await refused(error.detail);
@@ -103,7 +121,7 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
       }
       return startSession(s, account, authenticatedAt, now, 'admin');
     });
-    res.appendHeader('Set-Cookie', setCookie(cookies.session, token, { secure }));
+    res.appendHeader('Set-Cookie', setCookie(cookies.session, token, { secure, path: cookiePath }));
     return redirect(res, '/');
   }
 
@@ -117,7 +135,9 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
       res.setHeader('Allow', 'GET, HEAD, POST');
       return send(res, 405, 'Method not allowed.\n', 'text/plain; charset=utf-8');
     }
-    const url = new URL(req.url ?? '/', origin);
+    const local = pathWithoutBase(req.url ?? '/', basePath);
+    if (local === null) return send(res, 404, 'Not found.\n', 'text/plain; charset=utf-8');
+    const url = new URL(local, origin);
     const given = url.searchParams.get('notice');
     if (get) {
       if (url.pathname === '/style.css') return send(res, 200, STYLESHEET, 'text/css; charset=utf-8');
@@ -125,23 +145,23 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
       if (url.pathname === '/signed-out') return send(res, 200, adminSignInPage('signed-out'));
       if (url.pathname === '/sign-in/start') {
         const now = clock();
-        const begun = await provider.begin(`${origin.origin}/sign-in/callback`, now);
-        signIns.remember(begun.attempt.state, now);
-        res.appendHeader('Set-Cookie', setCookie(cookies.attempt, encodeAttempt(begun.attempt), { secure, maxAgeSeconds: SIGN_IN_ATTEMPT_MINUTES * 60 }));
+        const begun = await provider.begin(`${origin.origin}${basePath}/sign-in/callback`, now);
+        if (tracking) signIns.remember(begun.attempt.state, now);
+        res.appendHeader('Set-Cookie', setCookie(cookies.attempt, encodeAttempt(begun.attempt), { secure, path: cookiePath, maxAgeSeconds: SIGN_IN_ATTEMPT_MINUTES * 60 }));
         return redirect(res, begun.redirectTo);
       }
       if (url.pathname === '/sign-in/callback') return signInCallback(req, res, url);
     }
 
     const gone = () => {
-      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
+      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
       res.setHeader('Connection', 'close');
       return send(res, 401, adminPublicMessage('Not signed in', 'You are not signed in, or your session has ended. Nothing was changed.'));
     };
     const token = readCookie(req.headers.cookie, cookies.session);
     const check: SessionCheck = token ? await asSystem((s) => useSession(s, token, clock(), policy, 'admin')) : { ok: false, reason: 'unknown' };
     if (!check.ok) {
-      if (token) res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
+      if (token) res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
       if (get) return redirect(res, check.reason === 'idle' || check.reason === 'expired' || check.reason === 'revoked' ? `/sign-in?notice=${check.reason}` : '/sign-in');
       return gone();
     }
@@ -193,8 +213,8 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
         } catch (error) {
           if (!(error instanceof SessionGone)) throw error;
         }
-        res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
-        return redirect(res, provider.signOutUrl(`${origin.origin}/signed-out`) ?? '/sign-in?notice=signed-out');
+        res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
+        return redirect(res, provider.signOutUrl(`${origin.origin}${basePath}/signed-out`) ?? '/sign-in?notice=signed-out');
       }
       if (url.pathname === '/limit') {
         await change((s) => setUnitLimit(s, { accountId: form.get('accountId') ?? '', maxOpenUnits: form.get('maxOpenUnits') ?? '', reason: form.get('reason') ?? '' }));
@@ -218,28 +238,33 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
     }
   }
 
-  const server: Server = createServer((req, res) => {
+  const answerOne = (req: IncomingMessage, res: ServerResponse) => {
     handle(req, res).catch((error: unknown) => {
       onError(error);
       if (res.headersSent) return res.destroy();
       send(res, 500, adminPublicMessage('Something went wrong', 'Nothing was changed. The failure has been written to the log of the command that started this screen.'));
     });
-  });
+  };
+  const server: Server = createServer(answerOne);
   server.headersTimeout = 10_000;
   server.requestTimeout = 30_000;
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port, LOOPBACK, () => {
-      server.off('error', reject);
-      resolve();
+  const port = options.port;
+  if (port !== null) {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, LOOPBACK, () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  });
-  origin = screenOrigin(options.publicUrl, (server.address() as AddressInfo).port);
-  cookies = cookieNames(origin);
+  }
+  origin = screenOrigin(options.publicUrl, port === null ? 0 : (server.address() as AddressInfo).port);
+  cookies = cookieNames(origin, basePath);
   secure = origin.protocol === 'https:';
   return {
-    url: `${origin.origin}/`,
-    close: () => new Promise<void>((resolve, reject) => {
+    url: `${origin.origin}${basePath}/`,
+    handle: answerOne,
+    close: () => port === null ? Promise.resolve() : new Promise<void>((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));
       server.closeAllConnections();
     }),

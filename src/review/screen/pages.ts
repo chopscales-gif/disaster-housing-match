@@ -1,3 +1,4 @@
+import { siteNotice } from '../../auth/notice.js';
 import type { StaffRole } from '../../auth/sessions.js';
 import type { ProgramFit } from '../../domain/types.js';
 import { COORDINATE_MIN_DECIMALS, NOTE_MAX_LENGTH, lateBlock, placementBlock, relistBlock, retryBlock, type PlacementCheck, type PlacementInput } from '../decisions.js';
@@ -89,7 +90,7 @@ export function layout(ctx: PageContext, title: string, body: Safe, message?: { 
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">Synthetic data only.</p>
+<p class="notice">${siteNotice()}</p>
 <div class="top">
 <p class="title">Housing review</p>
 <p>${ctx.disaster.declarationNumber}: ${ctx.disaster.name}</p>
@@ -711,7 +712,7 @@ function publicLayout(title: string, body: Safe, message?: { kind: 'done' | 'ale
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">Synthetic data only.</p>
+<p class="notice">${siteNotice()}</p>
 <div class="top">
 <p class="title">Housing review</p>
 </div>

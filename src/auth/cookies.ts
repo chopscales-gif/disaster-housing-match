@@ -25,7 +25,10 @@ export interface CookieNames {
  * browsers share cookies between ports and two screens would otherwise sign
  * each other out.
  */
-export function cookieNames(origin: URL): CookieNames {
+export function cookieNames(origin: URL, basePath = ''): CookieNames {
+  // A browser accepts a "__Host-" cookie only with Path=/. A screen mounted under a path of its own (the hosted
+  // demo) keeps its cookies under that path, so it takes "__Secure-", which still demands https.
+  if (origin.protocol === 'https:' && basePath) return { session: '__Secure-dlth_session', attempt: '__Secure-dlth_signin' };
   if (origin.protocol === 'https:') return { session: '__Host-dlth_session', attempt: '__Host-dlth_signin' };
   const port = origin.port || '80';
   return { session: `dlth_session_${port}`, attempt: `dlth_signin_${port}` };
@@ -44,17 +47,30 @@ export function readCookie(header: string | undefined, name: string): string | n
 
 const VALUE = /^[A-Za-z0-9_-]+$/;
 
-export function setCookie(name: string, value: string, options: { secure: boolean; maxAgeSeconds?: number }): string {
+/**
+ * `path` is where the screen is mounted, for a screen that shares its address
+ * with others under a path of its own (see basePath in src/auth/web.ts). The
+ * browser then keeps each screen's cookies apart. Default /.
+ */
+export function setCookie(name: string, value: string, options: { secure: boolean; maxAgeSeconds?: number; path?: string }): string {
   if (!VALUE.test(value)) throw new Error('a cookie value must be base64url text');
+  checkPrefix(name, options);
   return [
-    `${name}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax',
+    `${name}=${value}`, `Path=${options.path || '/'}`, 'HttpOnly', 'SameSite=Lax',
     ...(options.secure ? ['Secure'] : []),
     ...(options.maxAgeSeconds !== undefined ? [`Max-Age=${options.maxAgeSeconds}`] : []),
   ].join('; ');
 }
 
-export function clearCookie(name: string, options: { secure: boolean }): string {
-  return [`${name}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', ...(options.secure ? ['Secure'] : []), 'Max-Age=0'].join('; ');
+/** A browser silently drops a prefixed cookie that breaks its prefix's rules, so the mistake is caught here instead. */
+function checkPrefix(name: string, options: { secure: boolean; path?: string }): void {
+  if (name.startsWith('__Host-') && (!options.secure || (options.path ?? '/') !== '/')) throw new Error(`a __Host- cookie must be Secure with Path=/: ${name}`);
+  if (name.startsWith('__Secure-') && !options.secure) throw new Error(`a __Secure- cookie must be Secure: ${name}`);
+}
+
+export function clearCookie(name: string, options: { secure: boolean; path?: string }): string {
+  checkPrefix(name, options);
+  return [`${name}=`, `Path=${options.path || '/'}`, 'HttpOnly', 'SameSite=Lax', ...(options.secure ? ['Secure'] : []), 'Max-Age=0'].join('; ');
 }
 
 export function encodeAttempt(attempt: SignInAttempt): string {

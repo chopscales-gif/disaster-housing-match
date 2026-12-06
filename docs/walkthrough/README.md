@@ -4,7 +4,7 @@ This is a working system for finding temporary homes for households displaced by
 
 It is a portfolio project. It is not affiliated with, endorsed by, or used by FEMA. Every household, owner, address and unit in these screenshots is made up; the map points are spread over Salt Lake City so that distances mean something.
 
-The screenshots are of the running system, started with `npm run showcase` (see the [README](../../README.md)): three owners have offered ten homes, one of them a second time under a different spelling, and a caseworker has registered six households and run the match. Before the screenshots, the caseworker held two homes and recorded one lease. You can run the same thing on your own machine in a minute.
+The screenshots are of the running system, started with `npm run showcase` (see the [README](../../README.md)): three owners have offered ten homes, one of them a second time under a different spelling, and a caseworker has registered six households and run the match. Before the screenshots, the caseworker held two homes and recorded one lease. You can run the same thing on your own machine in a minute, or [try the live demo](https://disaster-housing-match.vercel.app), where each visitor gets a private copy.
 
 ## 1. An owner offers a home
 

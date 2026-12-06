@@ -8,7 +8,7 @@ It models FEMA's Direct Lease temporary housing program, and was built in respon
 
 ![The caseworker's board: proposals, holds and leases](docs/walkthrough/images/08-caseworker-board.png)
 
-**[Read the walkthrough with screenshots](docs/walkthrough/README.md)**: a home from a landlord's offer to a family's lease.
+**[Try the live demo](https://disaster-housing-match.vercel.app)**: your own private copy of a made-up flood, every screen, no sign-up. Or **[read the walkthrough with screenshots](docs/walkthrough/README.md)**: a home from a landlord's offer to a family's lease.
 
 Built by [Hayden Huelskamp](https://haydenhuelskamp.com).
 
@@ -34,6 +34,10 @@ npm run demo         # 1,300 synthetic households against 1,500 synthetic units
 With the database: `npm run test:integration` (intake, registry, review, placements, screens, sign-in, against throwaway databases).
 
 Address lookup from Census street data (about 1.3 GB for Utah) and drive times from OpenStreetMap are optional extras, loaded by `scripts/geocoder/load-tiger.sh` and `scripts/routing/prepare.sh`; their tests are skipped until they are loaded.
+
+### The hosted demo
+
+The live demo is the same code as a Vercel function on a Neon PostgreSQL database (`src/demo/`): each visitor gets a seeded copy of their own, walled off from the others by the same per-disaster rules as real disasters; sign-in is a no-password chooser; every page says it is a demo and not FEMA; and every copy is cleared nightly. `npm run demo:serve` runs the same thing on your machine. `scripts/demo/setup-hosted.ts` sets up a Neon database and the Vercel settings once, printing no secret. On the hosted copy distance is measured in a straight line: the drive-time service does not run on Vercel.
 
 ## What is in it
 

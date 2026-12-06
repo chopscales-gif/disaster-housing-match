@@ -4,7 +4,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { clearCookie, cookieNames, decodeAttempt, encodeAttempt, readCookie, setCookie } from '../../auth/cookies.js';
 import { SignInFailed, type Identity, type IdentityProvider } from '../../auth/identity-provider.js';
-import { FormTooLarge, formRefusal, LOOPBACK, readForm, screenOrigin, SECURITY_HEADERS, signInTracker } from '../../auth/web.js';
+import { checkBasePath, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
 import { assertSessionPolicy, DEFAULT_SESSION_POLICY, SIGN_IN_ATTEMPT_MINUTES, type SessionPolicy } from '../../auth/policy.js';
 import { actorFor, endSession, findGrantedAccount, formTokenFor, startSession, useSession, type SessionCheck, type StaffRole } from '../../auth/sessions.js';
 import { assertValidPolicy, DEFAULT_POLICY, type MatchingPolicy } from '../../domain/policy.js';
@@ -84,8 +84,22 @@ export interface ReviewScreenOptions {
   placementPolicy?: PlacementPolicy;
   /** How often holds that have run out are ended. Default 60. Zero turns the timer off; placement pages still end them when opened. */
   holdExpiryEverySeconds?: number;
-  /** 0 picks a free port. */
-  port: number;
+  /**
+   * 0 picks a free port. Null opens no port: requests are handed to `handle`
+   * by whatever serves them (the hosted demo, src/demo), and publicUrl is required.
+   */
+  port: number | null;
+  /** A path of its own under publicUrl, when the screen shares that address with others. See basePath in src/auth/web.ts. */
+  basePath?: string;
+  /**
+   * Whether sign-ins in progress are kept in this process's memory, so that a
+   * return from the provider is accepted once and only for a sign-in started
+   * here (src/auth/web.ts, signInTracker). Default true. False only where
+   * requests are served by many processes that share no memory, which would
+   * otherwise turn returns away at random; the sign-in cookie still ties the
+   * return to the browser that started it, and is spent on first use.
+   */
+  trackSignInsInMemory?: boolean;
   /** Where unexpected failures are reported. Defaults to the console. */
   onError?: (error: unknown) => void;
   /** Tests only: the time the screen believes it is. */
@@ -94,6 +108,8 @@ export interface ReviewScreenOptions {
 
 export interface ReviewScreen {
   url: string;
+  /** Answers one request. What the screen's own port does; for a screen started with no port, the only way in. */
+  handle(req: IncomingMessage, res: ServerResponse): void;
   close(): Promise<void>;
 }
 
@@ -129,6 +145,10 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
   const policy = options.sessionPolicy ?? DEFAULT_SESSION_POLICY;
   assertSessionPolicy(policy);
   if (options.publicUrl !== undefined) screenOrigin(options.publicUrl, 0);
+  if (options.port === null && options.publicUrl === undefined) throw new Error('A screen started with no port needs its public address.');
+  const basePath = checkBasePath(options.basePath);
+  const cookiePath = basePath || '/';
+  const tracking = options.trackSignInsInMemory ?? true;
   const matchingPolicy = options.matchingPolicy ?? DEFAULT_POLICY;
   assertValidPolicy(matchingPolicy);
   if (matchingPolicy.travel === 'drive_time' && !options.router) throw new Error('The matching policy measures drive time, and no routing service was given.');
@@ -146,19 +166,20 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
   const asSystem = <T>(work: (s: DisasterSession) => Promise<T>) => withDisaster(pool, disasterId, SIGN_IN_ACTOR, work);
   // Set once the port is known.
   let origin = new URL(`http://${LOOPBACK}`);
-  let cookies = cookieNames(origin);
+  let cookies = cookieNames(origin, basePath);
   let secure = false;
 
   // A sign-out form is answered with a redirect to the identity provider, which a browser allows only if the policy names it.
   const csp = `default-src 'none'; style-src 'self'; form-action 'self'${provider.signOutOrigin ? ` ${provider.signOutOrigin}` : ''}; base-uri 'none'; frame-ancestors 'none'`;
   const headers = () => ({ ...SECURITY_HEADERS, 'Content-Security-Policy': csp, ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
 
-  const send = (res: ServerResponse, status: number, body: string, type = 'text/html; charset=utf-8') => {
+  const send = (res: ServerResponse, status: number, page: string, type = 'text/html; charset=utf-8') => {
+    const body = type.startsWith('text/html') ? underBase(page, basePath) : page;
     res.writeHead(status, { ...headers(), 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
   };
   const redirect = (res: ServerResponse, to: string, status = 303) => {
-    res.writeHead(status, { ...headers(), Location: to, 'Content-Length': 0 });
+    res.writeHead(status, { ...headers(), Location: locationUnderBase(to, basePath), 'Content-Length': 0 });
     res.end();
   };
 
@@ -175,13 +196,13 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     const now = clock();
     const attempt = decodeAttempt(readCookie(req.headers.cookie, cookies.attempt), now, SIGN_IN_ATTEMPT_MINUTES);
     // Whatever happens next, this attempt is spent.
-    res.appendHeader('Set-Cookie', clearCookie(cookies.attempt, { secure }));
-    if (!attempt || !signIns.take(attempt.state, now)) {
+    res.appendHeader('Set-Cookie', clearCookie(cookies.attempt, { secure, path: cookiePath }));
+    if (!attempt || (tracking && !signIns.take(attempt.state, now))) {
       return send(res, 400, publicMessagePage('Sign-in not completed', `The sign-in was not started in this browser, took longer than ${SIGN_IN_ATTEMPT_MINUTES} minutes, or has already been used. Start again.`));
     }
     let identity: Identity;
     try {
-      identity = await provider.complete(`${origin.origin}/sign-in/callback`, url.searchParams, attempt);
+      identity = await provider.complete(`${origin.origin}${basePath}/sign-in/callback`, url.searchParams, attempt);
     } catch (error) {
       if (!(error instanceof SignInFailed)) throw error;
       await refused(error.detail);
@@ -209,7 +230,7 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
       }
       return startSession(s, account, authenticatedAt, now);
     });
-    res.appendHeader('Set-Cookie', setCookie(cookies.session, token, { secure }));
+    res.appendHeader('Set-Cookie', setCookie(cookies.session, token, { secure, path: cookiePath }));
     return redirect(res, '/');
   }
 
@@ -224,7 +245,9 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
       res.setHeader('Allow', 'GET, HEAD, POST');
       return send(res, 405, 'Method not allowed.\n', 'text/plain; charset=utf-8');
     }
-    const url = new URL(req.url ?? '/', origin);
+    const local = pathWithoutBase(req.url ?? '/', basePath);
+    if (local === null) return send(res, 404, 'Not found.\n', 'text/plain; charset=utf-8');
+    const url = new URL(local, origin);
     const parts = url.pathname.split('/').filter(Boolean);
     const given = url.searchParams.get('notice');
 
@@ -237,16 +260,16 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
       if (url.pathname === '/signed-out') return send(res, 200, signInPage('signed-out'));
       if (url.pathname === '/sign-in/start') {
         const now = clock();
-        const begun = await provider.begin(`${origin.origin}/sign-in/callback`, now);
-        signIns.remember(begun.attempt.state, now);
-        res.appendHeader('Set-Cookie', setCookie(cookies.attempt, encodeAttempt(begun.attempt), { secure, maxAgeSeconds: SIGN_IN_ATTEMPT_MINUTES * 60 }));
+        const begun = await provider.begin(`${origin.origin}${basePath}/sign-in/callback`, now);
+        if (tracking) signIns.remember(begun.attempt.state, now);
+        res.appendHeader('Set-Cookie', setCookie(cookies.attempt, encodeAttempt(begun.attempt), { secure, path: cookiePath, maxAgeSeconds: SIGN_IN_ATTEMPT_MINUTES * 60 }));
         return redirect(res, begun.redirectTo);
       }
       if (url.pathname === '/sign-in/callback') return signInCallback(req, res, url);
     }
 
     const gone = () => {
-      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
+      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
       res.setHeader('Connection', 'close');
       return send(res, 401, publicMessagePage('Not signed in', 'You are not signed in, or your session has ended. Nothing was changed, and what you sent was not saved.'));
     };
@@ -255,7 +278,7 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     const token = readCookie(req.headers.cookie, cookies.session);
     const check: SessionCheck = token ? await asSystem((s) => useSession(s, token, clock(), policy)) : { ok: false, reason: 'unknown' };
     if (!check.ok) {
-      if (token) res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
+      if (token) res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
       // A browser drops the cookie when its session ends, so a token that comes back afterwards may be a copy.
       // It may also be a second tab, or a request already on its way. Recorded, and left to a person to judge.
       const { already } = check;
@@ -365,9 +388,9 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
         // Already ended by something else in the same instant. The person wanted to be signed out, and is.
         if (!(error instanceof SessionGone)) throw error;
       }
-      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure }));
+      res.appendHeader('Set-Cookie', clearCookie(cookies.session, { secure, path: cookiePath }));
       // Ending the session here does not end it at the identity provider. Where the provider offers a way, the person is sent there too.
-      return redirect(res, provider.signOutUrl(`${origin.origin}/signed-out`) ?? '/sign-in?notice=signed-out');
+      return redirect(res, provider.signOutUrl(`${origin.origin}${basePath}/signed-out`) ?? '/sign-in?notice=signed-out');
     }
 
     const note = form.get('note') ?? '';
@@ -462,25 +485,29 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     }
   }
 
-  const server: Server = createServer((req, res) => {
+  const answerOne = (req: IncomingMessage, res: ServerResponse) => {
     handle(req, res).catch((error: unknown) => {
       onError(error);
       if (res.headersSent) return res.destroy();
       send(res, 500, publicMessagePage('Something went wrong', 'Nothing was changed. The failure has been written to the log of the command that started this screen.'));
     });
-  });
+  };
+  const server: Server = createServer(answerOne);
   server.headersTimeout = 10_000;
   server.requestTimeout = 30_000;
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port, LOOPBACK, () => {
-      server.off('error', reject);
-      resolve();
+  const port = options.port;
+  if (port !== null) {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, LOOPBACK, () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  });
-  origin = screenOrigin(options.publicUrl, (server.address() as AddressInfo).port);
-  cookies = cookieNames(origin);
+  }
+  origin = screenOrigin(options.publicUrl, port === null ? 0 : (server.address() as AddressInfo).port);
+  cookies = cookieNames(origin, basePath);
   secure = origin.protocol === 'https:';
 
   // Holds run out whether or not anyone is looking. One pass at a time: a slow pass is not joined by a second.
@@ -497,11 +524,13 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
   timer?.unref();
 
   return {
-    url: `${origin.origin}/`,
+    url: `${origin.origin}${basePath}/`,
+    handle: answerOne,
     close: async () => {
       if (timer) clearInterval(timer);
       // A pass already under way finishes before the caller goes on to close the database.
       await pass;
+      if (port === null) return;
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
         server.closeAllConnections();

@@ -1,0 +1,278 @@
+import { randomBytes } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type pg from 'pg';
+import { startAdminScreen, type AdminScreen } from '../admin/screen/server.js';
+import { readCookie } from '../auth/cookies.js';
+import { setSiteNotice } from '../auth/notice.js';
+import { SECURITY_HEADERS, screenOrigin } from '../auth/web.js';
+import { DEFAULT_POLICY } from '../domain/policy.js';
+import type { Geocoder, PlaceLookup } from '../intake/geocoding/geocoder.js';
+import { startOwnerScreen, type OwnerScreen } from '../owner/screen/server.js';
+import { html, type Safe } from '../review/screen/html.js';
+import { startReviewScreen, type ReviewScreen } from '../review/screen/server.js';
+import { STYLESHEET } from '../review/screen/style.js';
+import { DEMO_ISSUER, demoIdentityProvider, type DemoPerson } from './identity.js';
+import { DEMO_PEOPLE, seedDisaster } from './seed.js';
+
+/**
+ * The hosted demo: the staff, owner and administrator screens for strangers
+ * to try, on one address, each visitor in a copy of the made-up disaster of
+ * their own (src/demo/seed.ts).
+ *
+ *   /                          what this is, and a button to start a copy
+ *   /d/<copy>/                 the copy's three screens and whom to sign in as
+ *   /d/<copy>/staff/...        the staff screen        (src/review/screen)
+ *   /d/<copy>/owner/...        the owner screen        (src/owner/screen)
+ *   /d/<copy>/admin/...        the administrator screen (src/admin/screen)
+ *   /sign-in-as                the demo's no-password sign-in (src/demo/identity.ts)
+ *   /cron/reset                clears every copy; called once a day by the host's scheduler
+ *
+ * DEMO ONLY: anyone may sign in as anyone. The screens run as anywhere else,
+ * on logins row-level security holds back, each copy walled off from the rest
+ * by the same per-disaster rules as real disasters. Nothing here keeps state in
+ * memory that a request depends on, so it can be served by many processes.
+ */
+
+export interface DemoAppOptions {
+  /** The database owner: makes each copy (a disaster and its story) and nothing else. */
+  owner: pg.Pool;
+  /** A login that is a member of dlth_service: the staff and owner screens. */
+  service: pg.Pool;
+  /** A login that is a member of dlth_admin_service: the administrator screen. */
+  adminService: pg.Pool;
+  /** The address the demo is reached at: https, or http on this machine. */
+  publicUrl: string;
+  /** Street data, so typed addresses are placed on the map. Without it places are given as coordinates. */
+  geocoder?: Geocoder & PlaceLookup;
+  /** Copies that may be started in a day, so the free database is not filled. Default 400. */
+  maxCopiesPerDay?: number;
+  /** The secret the host's scheduler sends to /cron/reset. Without it the route is closed. */
+  cronSecret?: string;
+  /** Clears every copy: the database made again, empty and migrated. */
+  resetDatabase?: () => Promise<void>;
+  /** The public code and the walkthrough, linked from the front page. */
+  codeUrl?: string;
+  onError?: (error: unknown) => void;
+}
+
+export interface DemoApp {
+  handle(req: IncomingMessage, res: ServerResponse): void;
+  close(): Promise<void>;
+}
+
+export const DEMO_NOTICE = 'Demo by Hayden Huelskamp. Not FEMA, and not affiliated with FEMA. Every person, home and household here is made up.';
+const COPY = /^[a-z0-9]{10}$/;
+const KINDS = ['staff', 'owner', 'admin'] as const;
+type Kind = (typeof KINDS)[number];
+const COPY_COOKIE = 'dhm_copy';
+/** Screens kept ready per process. Past this the least recently used is dropped; it is made again on its next request. */
+const SCREENS_KEPT = 300;
+
+const person = (subject: string): DemoPerson => DEMO_PEOPLE.find((p) => p.subject === subject)!;
+/** Whom each screen offers to sign in as. A stranger is on every list, to show what is refused. */
+const PEOPLE_FOR: Readonly<Record<Kind, readonly DemoPerson[]>> = {
+  staff: [person('showcase-caseworker'), person('showcase-reviewer'), person('showcase-stranger')],
+  owner: [person('showcase-owner-1'), person('showcase-owner-2'), person('showcase-manager')],
+  admin: [person('showcase-admin'), person('showcase-stranger')],
+};
+
+export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
+  const origin = screenOrigin(options.publicUrl, 0);
+  const secure = origin.protocol === 'https:';
+  const onError = options.onError ?? ((error: unknown) => console.error(error));
+  const maxPerDay = options.maxCopiesPerDay ?? 400;
+  setSiteNotice(DEMO_NOTICE);
+  const screens = new Map<string, Promise<ReviewScreen | OwnerScreen | AdminScreen>>();
+
+  const headers = { ...SECURITY_HEADERS, 'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'X-Robots-Tag': 'noindex, nofollow' };
+  const send = (res: ServerResponse, status: number, body: string, type = 'text/html; charset=utf-8') => {
+    res.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
+    res.end(body);
+  };
+  const redirect = (res: ServerResponse, to: string, extra: Record<string, string> = {}) => {
+    res.writeHead(303, { ...headers, Location: to, 'Content-Length': 0, ...extra });
+    res.end();
+  };
+  const copyCookie = (id: string) => [`${COPY_COOKIE}=${id}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=86400', ...(secure ? ['Secure'] : [])].join('; ');
+
+  /** The copy's disaster and owner source, or null when there is none (never made, or cleared overnight). */
+  async function findCopy(id: string): Promise<{ disasterId: string; ownerSourceId: string } | null> {
+    const found = await options.owner.query<{ disaster_id: string; source_id: string }>(
+      `SELECT d.id AS disaster_id, s.id AS source_id FROM disasters d JOIN data_sources s ON s.name = 'Owner entry, ' || d.declaration_number
+        WHERE d.declaration_number = $1`, [declaration(id)]);
+    const row = found.rows[0];
+    return row ? { disasterId: row.disaster_id, ownerSourceId: row.source_id } : null;
+  }
+  const declaration = (id: string) => `DEMO-${id}`;
+
+  function screenFor(id: string, kind: Kind, copy: { disasterId: string; ownerSourceId: string }) {
+    const key = `${id}/${kind}`;
+    const ready = screens.get(key);
+    if (ready) {
+      screens.delete(key);
+      screens.set(key, ready);
+      return ready;
+    }
+    const common = {
+      disasterId: copy.disasterId, port: null, publicUrl: origin.origin, basePath: `/d/${id}/${kind}`, trackSignInsInMemory: false, onError,
+      identityProvider: demoIdentityProvider(PEOPLE_FOR[kind], `${origin.origin}/sign-in-as`),
+    };
+    const street = options.geocoder ? { geocoder: options.geocoder, places: options.geocoder } : {};
+    const made: Promise<ReviewScreen | OwnerScreen | AdminScreen> =
+      kind === 'staff' ? startReviewScreen({ ...common, pool: options.service, holdExpiryEverySeconds: 0, ...street })
+      : kind === 'owner' ? startOwnerScreen({ ...common, pool: options.service, sourceId: copy.ownerSourceId, vacancyMaxAgeHours: DEFAULT_POLICY.vacancyMaxAgeHours, ...street })
+      : startAdminScreen({ ...common, pool: options.adminService });
+    made.catch(() => screens.delete(key));
+    screens.set(key, made);
+    while (screens.size > SCREENS_KEPT) {
+      const oldest = screens.keys().next().value!;
+      void screens.get(oldest)!.then((s) => s.close()).catch(() => undefined);
+      screens.delete(oldest);
+    }
+    return made;
+  }
+
+  async function startCopy(res: ServerResponse): Promise<void> {
+    const today = await options.owner.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM disasters WHERE declaration_number LIKE 'DEMO-%' AND created_at > now() - interval '1 day'`);
+    if ((today.rows[0]?.n ?? 0) >= maxPerDay) {
+      return send(res, 503, page('The demo is busy', html`<p>More copies of the demo have been started today than it allows. Copies are cleared every night; please come back tomorrow.</p>`));
+    }
+    const id = randomBytes(8).toString('base64url').toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(10, '0').slice(0, 10);
+    await seedDisaster(options.owner, {
+      declarationNumber: declaration(id), name: 'Demo: a made-up flood in Salt Lake City (not a real disaster)', issuer: DEMO_ISSUER,
+    });
+    return redirect(res, `/d/${id}/`, { 'Set-Cookie': copyCookie(id) });
+  }
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = new URL(req.url ?? '/', origin);
+    const path = url.pathname;
+    const get = req.method === 'GET' || req.method === 'HEAD';
+    // Every answer, the screens' too, keeps search engines out.
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (get && path === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
+    if (get && path === '/style.css') return send(res, 200, STYLESHEET, 'text/css; charset=utf-8');
+    if (get && path === '/') return send(res, 200, frontPage(readCookie(req.headers.cookie, COPY_COOKIE)));
+    if (req.method === 'POST' && path === '/start') return startCopy(res);
+    if (get && path === '/sign-in-as') return chooser(res, url);
+    if (path === '/cron/reset') {
+      const secret = options.cronSecret;
+      if (!secret || !options.resetDatabase || req.headers.authorization !== `Bearer ${secret}`) return send(res, 401, 'Not allowed.\n', 'text/plain; charset=utf-8');
+      await options.resetDatabase();
+      for (const ready of screens.values()) void ready.then((s) => s.close()).catch(() => undefined);
+      screens.clear();
+      return send(res, 200, 'Every copy was cleared.\n', 'text/plain; charset=utf-8');
+    }
+    const parts = path.split('/');
+    // /d/<copy>/... : parts are '', 'd', copy, kind?, ...
+    if (parts[1] !== 'd' || !COPY.test(parts[2] ?? '')) return send(res, 404, page('Not found', html`<p>There is nothing at this address. <a href="/">Start a copy of the demo</a>.</p>`));
+    const id = parts[2]!;
+    if (parts.length === 3) return redirect(res, `/d/${id}/`);
+    const copy = await findCopy(id);
+    if (!copy) {
+      return send(res, 410, page('This copy was cleared', html`<p>Copies of the demo are cleared every night, and this one has been. <a href="/">Start a new copy</a>: it takes a few seconds.</p>`));
+    }
+    const kind = parts[3] ?? '';
+    if (kind === '') return send(res, 200, copyPage(id));
+    if (!(KINDS as readonly string[]).includes(kind)) return send(res, 404, page('Not found', html`<p>There is nothing at this address. <a href="/d/${id}/">Back to your copy</a>.</p>`));
+    const screen = await screenFor(id, kind as Kind, copy);
+    screen.handle(req, res);
+  }
+
+  /** The no-password sign-in: the people this screen offers, each a link back to the screen with the sign-in's state. */
+  function chooser(res: ServerResponse, url: URL): void {
+    const back = url.searchParams.get('return') ?? '';
+    const state = url.searchParams.get('state') ?? '';
+    let target: URL;
+    try {
+      target = new URL(back);
+    } catch {
+      return send(res, 400, page('Sign-in not started', html`<p>Start from one of the screens of <a href="/">your copy</a>.</p>`));
+    }
+    const match = /^\/d\/([a-z0-9]{10})\/(staff|owner|admin)\/sign-in\/callback$/.exec(target.pathname);
+    // Only ever back to a screen of this demo: never to an address someone else chose.
+    if (target.origin !== origin.origin || !match || target.search || !/^[A-Za-z0-9_-]{22,200}$/.test(state)) {
+      return send(res, 400, page('Sign-in not started', html`<p>Start from one of the screens of <a href="/">your copy</a>.</p>`));
+    }
+    const kind = match[2] as Kind;
+    const link = (p: DemoPerson) => {
+      const to = new URL(target);
+      to.searchParams.set('state', state);
+      to.searchParams.set('person', p.subject);
+      return to.pathname + to.search;
+    };
+    return send(res, 200, page('Choose who you are', html`
+<p>This demo asks for no password. Choose a made-up person to sign in as; you can sign out and choose another at any time.</p>
+<ul class="people">${PEOPLE_FOR[kind].map((p) => html`<li><a class="action" href="${link(p)}">${p.name}</a> <span class="hint">${p.role}</span></li>`)}</ul>
+<p><a href="/d/${match[1]!}/">Back to your copy</a></p>`));
+  }
+
+  function frontPage(existing: string | null): string {
+    const resume = existing && COPY.test(existing) ? html`<p><a href="/d/${existing}/">Go back to the copy you started</a>, or start a new one.</p>` : '';
+    return page('Disaster housing match: live demo', html`
+<p>A working system for finding temporary homes for households displaced by a disaster, modelled on FEMA's Direct Lease program. Owners offer homes; the system checks each one; reviewers decide what it cannot; caseworkers register displaced households and the system proposes a home for each. A person makes every decision that matters.</p>
+<div class="info"><p>This is a portfolio demo. It is not FEMA and not affiliated with FEMA. Every person, home, address and household in it is made up, and nothing you do here reaches anyone.</p></div>
+<p>Each visitor gets a copy of a made-up flood in Salt Lake City of their own: ten homes on offer, six displaced households, and a match already run. You can use every screen and change anything; nobody else sees your copy, and every copy is cleared overnight.</p>
+${resume}
+<form method="post" action="/start"><button type="submit">Start your own copy</button></form>
+${options.codeUrl ? html`<p><a href="${options.codeUrl}">The code</a> and <a href="${options.codeUrl}/blob/main/docs/walkthrough/README.md">a walkthrough with screenshots</a>.</p>` : ''}`);
+  }
+
+  function copyPage(id: string): string {
+    const screen = (kind: Kind, title: string, what: string) => html`<li><a class="action" href="/d/${id}/${kind}/">${title}</a>
+<p class="hint">${what} Sign in as: ${PEOPLE_FOR[kind].filter((p) => p.subject !== 'showcase-stranger').map((p) => p.name).join(', ')}.</p></li>`;
+    return page('Your copy of the demo', html`
+<p>Three screens, each for different people. Open one, choose who you are, and use it as they would.</p>
+<ul class="screens">
+${screen('staff', 'Staff screen', 'Caseworkers register households, run the match, hold homes and record leases. Reviewers decide what intake could not.')}
+${screen('owner', 'Owner screen', 'Owners and property managers offer homes, change them, confirm they are still available or withdraw them.')}
+${screen('admin', 'Administrator screen', 'Gives and takes away the reviewer and caseworker roles.')}
+</ul>
+<h2>Try this first</h2>
+<ol>
+<li>On the staff screen, sign in as Casey Caseworker. Hold the home proposed for SYN-2026-000102, a wheelchair user, and see what must be checked before it is used.</li>
+<li>Register a household of your own. Leave the minus sign off a longitude and see it caught before anyone is matched to a home 900 km away.</li>
+<li>Sign out, sign in as Riley Reviewer, and decide whether 1021 Specimen Ave and 1021 E Specimen Ave are the same home.</li>
+</ol>
+<form method="post" action="/start"><button type="submit">Start a fresh copy</button></form>`);
+  }
+
+  return {
+    handle(req, res) {
+      handle(req, res).catch((error: unknown) => {
+        onError(error);
+        if (res.headersSent) return res.destroy();
+        send(res, 500, page('Something went wrong', html`<p>Nothing was changed. <a href="/">Back to the start</a>.</p>`));
+      });
+    },
+    async close() {
+      for (const ready of screens.values()) await ready.then((s) => s.close()).catch(() => undefined);
+      screens.clear();
+    },
+  };
+}
+
+function page(title: string, body: Safe): string {
+  return html`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${title} | Disaster housing match demo</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<p class="notice">${DEMO_NOTICE}</p>
+<div class="top"><p class="title">Disaster housing match</p><p>Live demo</p></div>
+</header>
+<main id="main">
+<h1>${title}</h1>
+${body}
+</main>
+</body>
+</html>
+`.value;
+}

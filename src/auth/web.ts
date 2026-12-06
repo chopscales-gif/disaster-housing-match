@@ -35,6 +35,40 @@ export function screenOrigin(publicUrl: string | undefined, port: number): URL {
   return new URL(url.origin);
 }
 
+/**
+ * A screen mounted under a path of its own, so that several share one address
+ * (the hosted demo, src/demo). The screen is written as if it stood at the
+ * root: these move what it sends under the path, and take the path off what
+ * it receives. Empty means mounted at the root, and changes nothing.
+ */
+export function checkBasePath(basePath: string | undefined): string {
+  if (basePath === undefined || basePath === '') return '';
+  if (!/^(\/[A-Za-z0-9_-]+)+$/.test(basePath)) throw new Error('basePath must be a path like /d/abc/staff: letters, digits, dashes, underscores, no slash at the end.');
+  return basePath;
+}
+
+/** The page with every link, form and source that names a path on this screen moved under the base path. */
+export function underBase(html: string, basePath: string): string {
+  return basePath ? html.replace(/\b(href|action|src)="\/(?!\/)/g, `$1="${basePath}/`) : html;
+}
+
+/** A redirect to a path on this screen, moved under the base path. An address on another site is left as it is. */
+export function locationUnderBase(to: string, basePath: string): string {
+  return basePath && to.startsWith('/') && !to.startsWith('//') ? `${basePath}${to}` : to;
+}
+
+/**
+ * The request's address with the base path taken off, or null when it is not
+ * under the base path at all (and so not this screen's).
+ */
+export function pathWithoutBase(requestUrl: string, basePath: string): string | null {
+  if (!basePath) return requestUrl;
+  if (requestUrl === basePath) return '/';
+  if (!requestUrl.startsWith(`${basePath}/`) && !requestUrl.startsWith(`${basePath}?`)) return null;
+  const rest = requestUrl.slice(basePath.length);
+  return rest.startsWith('?') ? `/${rest}` : rest;
+}
+
 /** Why a form submission is not trusted, or null if it is. */
 export function formRefusal(
   headers: { origin?: string | undefined; secFetchSite?: string | undefined; contentType?: string | undefined },

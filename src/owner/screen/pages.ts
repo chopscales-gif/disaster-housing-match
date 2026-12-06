@@ -1,3 +1,4 @@
+import { siteNotice } from '../../auth/notice.js';
 import { ACCESSIBILITY_FEATURES } from '../../domain/types.js';
 import { FURNISHED_LEVELS, PROPERTY_TYPES, UTILITIES } from '../../domain/details.js';
 import { PET_TYPES } from '../../domain/types.js';
@@ -72,7 +73,7 @@ function frame(title: string, top: Safe, body: Safe, message?: Message): string 
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">Development build. Synthetic data only.</p>
+<p class="notice">${siteNotice()}</p>
 <div class="top">
 <p class="title">Offer housing to FEMA</p>
 ${top}

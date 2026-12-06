@@ -1,3 +1,4 @@
+import { siteNotice } from '../../auth/notice.js';
 import { html, type Safe } from '../../review/screen/html.js';
 import { formatTime } from '../../review/screen/pages.js';
 import type { AccessRow, GrantForm, RefusedSignIn, UnitLimit } from '../access.js';
@@ -43,7 +44,7 @@ function frame(title: string, top: Safe, body: Safe, message?: Message): string 
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">Synthetic data only.</p>
+<p class="notice">${siteNotice()}</p>
 <div class="top">
 <p class="title">Staff access</p>
 ${top}

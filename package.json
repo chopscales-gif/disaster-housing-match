@@ -30,6 +30,7 @@
     "admin:a11y": "tsx scripts/admin/accessibility-scan.ts",
     "demo": "tsx scripts/demo.ts",
     "showcase": "tsx scripts/showcase/start.ts",
+    "demo:serve": "tsx scripts/demo/serve.ts",
     "load:matching": "tsx scripts/load/matching.ts",
     "load:intake": "tsx scripts/load/intake.ts",
     "manager:key": "tsx scripts/manager/key.ts",

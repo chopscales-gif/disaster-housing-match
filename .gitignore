@@ -10,3 +10,5 @@ data/osrm/
 
 # Security reports and SBOMs (scripts/security). Made again on every run.
 reports/
+.vercel
+.env*.local
