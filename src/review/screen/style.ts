@@ -253,6 +253,16 @@ details.why { margin: 0 0 1rem; }
 .legend .k-other::before { background: #7d8e98; }
 td .meta, td form.inline { margin-top: 0.25rem; }
 
+/* A list of homes on a phone: each row stacks into a block, so an address is not squeezed into a one-word column. */
+@media (max-width: 40rem) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr { padding: 0.875rem 0; border-bottom: 1px solid var(--line); }
+  table.stack tr:last-child { border-bottom: 0; }
+  table.stack td { border: 0; padding: 0.25rem 0; }
+  table.stack caption { display: block; }
+}
+
 /* The demo's own front pages. */
 .hero { display: grid; gap: 2rem; align-items: center; padding: 1rem 0 0.5rem; }
 @media (min-width: 64rem) { .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }

@@ -61,14 +61,14 @@ ${runMatchForm(ctx, '/households')}
 <h2 id="mine">Your families (${mine.total})</h2>
 ${mine.rows.length === 0
     ? html`<p class="empty">No family has been given to you yet. Take one on below, or register one.</p>`
-    : html`<div class="scroll" role="region" aria-labelledby="mine" tabindex="0"><table aria-labelledby="mine">
+    : html`<div class="scroll" role="region" aria-labelledby="mine" tabindex="0"><table class="stack" aria-labelledby="mine">
 <thead><tr><th scope="col">Family</th><th scope="col">Where things stand</th><th scope="col">Home</th><th scope="col">Watching for homes</th></tr></thead>
 <tbody>
 ${mine.rows.map((r) => html`<tr>
 <td><a class="address" href="/households/${r.ref}">${r.caseId}</a><span class="meta">${familyFacts(r)}</span></td>
 <td><div class="standing">${standing(r, now)}</div></td>
 <td>${homeCell(r)}</td>
-<td>${r.watchingMeters === null ? html`<span class="meta">No</span>` : html`Within ${km(r.watchingMeters)}${r.newAlerts ? html`<br><a href="/alerts"><strong>${r.newAlerts} new</strong></a>` : ''}`}</td>
+<td>${r.watchingMeters === null ? html`<span class="meta">Not watching for homes</span>` : html`Watching within ${km(r.watchingMeters)}${r.newAlerts ? html`<br><a href="/alerts"><strong>${r.newAlerts} new</strong></a>` : ''}`}</td>
 </tr>`)}
 </tbody>
 </table></div>`}
@@ -76,7 +76,7 @@ ${mine.rows.map((r) => html`<tr>
 <h2 id="unassigned">Families nobody has taken on (${unassigned.total})</h2>
 ${unassigned.rows.length === 0
     ? html`<p class="empty">None. Every waiting family has a caseworker.</p>`
-    : html`<div class="scroll" role="region" aria-labelledby="unassigned" tabindex="0"><table aria-labelledby="unassigned">
+    : html`<div class="scroll" role="region" aria-labelledby="unassigned" tabindex="0"><table class="stack" aria-labelledby="unassigned">
 <thead><tr><th scope="col">Family</th><th scope="col">Where things stand</th><th scope="col">Take on</th></tr></thead>
 <tbody>
 ${unassigned.rows.map((r) => html`<tr>
@@ -256,7 +256,7 @@ export function alertsPage(ctx: PageContext, alerts: WatchAlert[], message?: { k
 ${unseen > 0 ? html`<div class="toolbar"><form class="inline" method="post" action="/alerts/seen-all">${csrfField(ctx)}<button type="submit">Mark all as read</button></form></div>` : ''}
 ${alerts.length === 0
     ? html`<p class="empty">Nothing yet. Start watching from a family's page, and homes that come up for it later appear here.</p>`
-    : html`<div class="scroll" role="region" aria-labelledby="found" tabindex="0"><table aria-labelledby="found">
+    : html`<div class="scroll" role="region" aria-labelledby="found" tabindex="0"><table class="stack" aria-labelledby="found">
 <caption id="found">Homes found (${alerts.length})</caption>
 <thead><tr><th scope="col">Home</th><th scope="col">For</th><th scope="col">Found</th><th scope="col">Now</th></tr></thead>
 <tbody>

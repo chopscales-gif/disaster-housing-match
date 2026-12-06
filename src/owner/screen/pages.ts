@@ -143,7 +143,7 @@ const STATUS_TONE: Readonly<Record<OwnerStatus, string>> = {
 export function ownerHomePage(ctx: OwnerPageContext, units: readonly OwnerUnit[], notice: OwnerNoticeKey | undefined, account: { accountId: string; limit: number }): string {
   const list = units.length === 0
     ? html`<p class="empty">You have not offered any units yet.</p>`
-    : html`<div class="scroll" role="region" aria-labelledby="units-caption" tabindex="0"><table>
+    : html`<div class="scroll" role="region" aria-labelledby="units-caption" tabindex="0"><table class="stack">
 <caption id="units-caption">Units you have offered, most recent first</caption>
 <thead><tr><th scope="col">Address</th><th scope="col">Where it stands</th><th scope="col">Last sent</th></tr></thead>
 <tbody>${units.map((u) => html`<tr>
