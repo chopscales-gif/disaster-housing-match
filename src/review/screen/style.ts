@@ -186,11 +186,16 @@ form.inline button { margin-top: 0; padding: 0.375rem 0.875rem; }
 /* Home photos: a lead photo with thumbnails, and a small photo at the head of a row. */
 .gallery { display: grid; gap: 0.5rem; margin: 0.75rem 0 1.5rem; }
 .gallery img { width: 100%; height: auto; object-fit: cover; border-radius: 14px; background: var(--raise); }
+.gallery a { display: block; border-radius: 14px; }
+.gallery a:hover img { filter: brightness(1.05); }
+.gallery .lead img { aspect-ratio: 4 / 3; height: 100%; }
 .gallery .lead { aspect-ratio: 4 / 3; }
 .gallery .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .gallery .more img { aspect-ratio: 4 / 3; border-radius: 10px; }
+.gallery .more a { border-radius: 10px; }
+.gallery > .hint { grid-column: 1 / -1; margin: 0; }
 /* Wide: the lead beside a column of three. 3:1 makes the column about as tall as the lead; the lead fills what is left. */
-@media (min-width: 48rem) { .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .gallery .lead { height: 100%; } .gallery .more { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 48rem) { .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .gallery .lead { height: 100%; } .gallery .more { grid-template-columns: minmax(0, 1fr); align-content: start; } }
 .thumb { display: block; width: 6rem; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--raise); }
 .thumb-none { display: block; background: var(--raise) linear-gradient(135deg, var(--tint), var(--raise)); }
 .home { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 0.875rem; align-items: start; }
@@ -226,6 +231,27 @@ details[open] summary { margin-bottom: 0.375rem; }
 .hold-top .gallery .more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hold-top .map { height: 22rem; margin: 0; }
 .hold-top .legend { margin: 0.625rem 0 0; }
+
+/* A caseworker's families and homes: cards of homes, a family's standing, a panel beside the photographs. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 0.75rem 0 1.25rem; padding: 0; list-style: none; }
+.card { display: flex; flex-direction: column; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-md); overflow: hidden; }
+.card > a { display: block; }
+.cover { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--raise); }
+.card-body { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 1rem 1rem; }
+.address { font-weight: 600; }
+a.address { text-decoration-color: var(--rule); }
+.address.big { font: 600 1.25rem/1.3 var(--display); margin: 0 0 0.25rem; }
+.meta { display: block; color: var(--faint); font-size: 0.875rem; }
+.note-line { margin-top: 0.375rem; font-size: 0.875rem; font-weight: 500; color: var(--signal); }
+.standing { display: flex; flex-direction: column; gap: 0.125rem; }
+.panel.pad { padding: 1.25rem 1.5rem; }
+.panel.pad > p:first-child { margin-top: 0; }
+.panel.pad .toolbar { margin-bottom: 0.25rem; }
+form.give { display: inline-flex; align-items: center; gap: 0.5rem; }
+form.give select { margin: 0; width: auto; }
+details.why { margin: 0 0 1rem; }
+.legend .k-other::before { background: #7d8e98; }
+td .meta, td form.inline { margin-top: 0.25rem; }
 
 /* The demo's own front pages. */
 .hero { display: grid; gap: 2rem; align-items: center; padding: 1rem 0 0.5rem; }

@@ -4,15 +4,19 @@ import { DEFAULT_POLICY } from '../domain/policy.js';
 import { landlordEntryAdapter } from '../intake/adapters/landlord-entry.js';
 import { ingestRecord } from '../intake/pipeline.js';
 import { createFmrArea } from '../intake/store.js';
+import { assignHousehold } from '../placement/caseload.js';
 import { matchAfterExpiry } from '../placement/match.js';
+import { checkWatches, startWatch, WATCH_ACTOR } from '../placement/watch.js';
 import { createDataSource, createDisaster, registerHousehold, withDisaster, type Box } from '../registry/repository.js';
 import { setNames } from '../ui/photos.js';
 
 /**
  * The made-up disaster the showcase (scripts/showcase/start.ts) and the hosted
- * demo (src/demo/server.ts) start from: owners have offered ten homes and one
+ * demo (src/demo/server.ts) start from: owners have offered eleven homes and one
  * of them a second time under another spelling, a caseworker has registered
- * six households, and the match has been run. Everything goes through the
+ * six households and works four of them, the match has been run, and since
+ * then a home has come up for the family the caseworker is watching for.
+ * Everything goes through the
  * same intake and registry every real record does.
  *
  * SYNTHETIC DATA ONLY. The addresses are made up; the map points are spread
@@ -85,6 +89,11 @@ const HOUSEHOLDS = [
 ];
 
 
+/** The families given to Casey Caseworker. The others wait under "Families nobody has taken on". */
+const CASEY_FAMILIES = ['SYN-2026-000101', 'SYN-2026-000102', 'SYN-2026-000103', 'SYN-2026-000105'];
+/** The family Casey watches for homes, and for which a home comes up after the watch begins. */
+const WATCHED_FAMILY = 'SYN-2026-000103';
+
 export interface SeedOptions {
   declarationNumber: string;
   name: string;
@@ -151,5 +160,23 @@ export async function seedDisaster(owner: pg.Pool, options: SeedOptions): Promis
   for (const [role, person] of [['administrator', 0], ['reviewer', 1], ['caseworker', 2]] as const) {
     await grantAccess(owner, { disasterId, issuer: options.issuer, subject: PEOPLE[person].subject, displayName: PEOPLE[person].name, role, by: 'demo setup' });
   }
+
+  // Casey works four of the families; two wait for someone to take them on.
+  const casey = (await owner.query<{ id: string }>('SELECT id FROM staff_accounts WHERE issuer = $1 AND subject = $2', [options.issuer, PEOPLE[2].subject])).rows[0]!.id;
+  await withDisaster(owner, disasterId, 'Casey Caseworker (demo setup)', async (s) => {
+    for (const caseId of CASEY_FAMILIES) await assignHousehold(s, caseId, casey);
+    // Casey asked to be told of new homes for the family of six, and then an owner offered one.
+    await startWatch(s, { caseId: WATCHED_FAMILY, km: 5, accountId: casey }, DEFAULT_POLICY, new Date(now - 5 * 60_000));
+  });
+  await withDisaster(owner, disasterId, 'demo setup', (s) => ingestRecord(s, ownerSourceId, landlordEntryAdapter, {
+    submissionId: 'OO-4', address: { line1: '1180 E Prototype Ave', unit: null, city: 'Salt Lake City', state: 'UT', postalCode: '84105' },
+    location: { lat: 40.7425, lon: -111.8735 }, bedrooms: 4, monthlyRentDollars: 2250, petsAllowed: [], propertyUse: 'second_home', accessibilityAnswers: {},
+    utilitiesIncluded: ['water', 'sewer', 'trash'],
+    contact: { displayName: PEOPLE[3].name, email: PEOPLE[3].email, phone: null, preferredChannel: 'email' }, vacantNow: true, bathrooms: 2,
+    availableFrom: new Date(now - 86_400_000).toISOString().slice(0, 10),
+    // Chosen from the owners' gallery, as an owner offering a home on the owner screen does.
+    photos: setNames('gallery').slice(0, 4),
+  }, new Date(now - 2 * 60_000), { enteredBy: account(3) }));
+  await withDisaster(owner, disasterId, WATCH_ACTOR, (s) => checkWatches(s, DEFAULT_POLICY, nowDate));
   return { disasterId, ownerSourceId };
 }

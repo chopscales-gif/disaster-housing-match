@@ -23,6 +23,10 @@ export interface PageContext {
   canPlace?: boolean;
   /** What this person may do here. The navigation offers only that. */
   roles: readonly StaffRole[];
+  /** The signed-in person's account: whose families are theirs, and whose alerts. */
+  accountId?: string;
+  /** How many homes found for this person's families they have not marked read. Shown on the Alerts tab. */
+  alerts?: number;
 }
 
 /** Messages shown after a decision. Chosen by key, so nothing from the address bar reaches the page. */
@@ -76,10 +80,12 @@ const CLASS_LABELS: Readonly<Record<UnitView['links'][number]['sourceClass'], st
 const useLabel = (use: string) => (Object.hasOwn(USE_LABELS, use) ? USE_LABELS[use]! : use);
 
 /** Which tab a page belongs to, by its title. */
-const TAB_OF: Readonly<Record<string, string>> = { 'Waiting for review': '/', 'Decisions made': '/decisions', Placements: '/placements', 'Register a household': '/households/new' };
-/** The section a page sits in: a placement or a household belongs with the placements; a record, a unit or a location check with the review queue. */
+const TAB_OF: Readonly<Record<string, string>> = {
+  'Waiting for review': '/', 'Decisions made': '/decisions', 'My families': '/households', Alerts: '/alerts', 'All households': '/placements', 'Register a household': '/households/new',
+};
+/** The section a page sits in: a family, a home or a placement belongs with My families; a record, a unit or a location check with the review queue. */
 const tabOf = (title: string): string | undefined =>
-  TAB_OF[title] ?? (/^(Household |Proposed|Held|Leased|Released|Declined|Ran out|Closed because|Lease ended)/.test(title) ? '/placements' : /^(Record|Rejected record|Unit|Check the location)/.test(title) ? '/' : undefined);
+  TAB_OF[title] ?? (/^(Household |Home: |Proposed|Held|Leased|Released|Declined|Ran out|Closed because|Lease ended)/.test(title) ? '/households' : /^(Record|Rejected record|Unit|Check the location)/.test(title) ? '/' : undefined);
 
 /** The frame every signed-in page shares (src/ui/shell.ts). The tabs list only what this person's roles let them open. */
 export function layout(ctx: PageContext, title: string, body: Safe, message?: { kind: 'done' | 'alert'; text: string }): string {
@@ -90,7 +96,12 @@ export function layout(ctx: PageContext, title: string, body: Safe, message?: { 
     title, screen: 'Staff screen', place: `${ctx.disaster.name}, ${ctx.disaster.declarationNumber}`,
     tabs: [
       ...(reviewer ? [{ href: '/', label: 'Waiting for review' }, { href: '/decisions', label: 'Decisions made' }] : []),
-      ...(caseworker ? [{ href: '/placements', label: 'Placements' }, { href: '/households/new', label: 'Register a household' }] : []),
+      ...(caseworker ? [
+        { href: '/households', label: 'My families' },
+        { href: '/alerts', label: ctx.alerts ? `Alerts (${ctx.alerts} new)` : 'Alerts' },
+        { href: '/households/new', label: 'Register a household' },
+        { href: '/placements', label: 'All households' },
+      ] : []),
     ],
     ...(tabOf(title) ? { here: tabOf(title)! } : {}),
     person: { name: ctx.signedInAs, role: `${role}. Every decision you make is recorded under your name.`, csrfToken: ctx.csrfToken },

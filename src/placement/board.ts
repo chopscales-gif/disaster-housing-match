@@ -1,6 +1,11 @@
+import type { MatchingPolicy } from '../domain/policy.js';
 import type { AccessibilityFeature, AccessibilityFinding, AnchorKind, PetType, UnitStatus, Utility } from '../domain/types.js';
+import type { Outcome } from '../matching/engine.js';
 import type { Check, Flag } from '../matching/eligibility.js';
+import { haversineMeters } from '../matching/geo.js';
 import { loadDeclinedPairs, type DisasterSession } from '../registry/repository.js';
+import { caseworkersOf, type Caseworker } from './caseload.js';
+import { getWatch, homesFitting, type WatchView } from './watch.js';
 import { getPlacement, listPlacementEvents, type Decliner, type Placement, type PlacementEvent, type PlacementState } from './placements.js';
 
 /**
@@ -238,7 +243,7 @@ export interface PlacementView {
   places: { kind: AnchorKind; lat: number; lon: number }[];
 }
 
-async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFacts> {
+export async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFacts> {
   const result = await s.client.query<{
     id: string; address_text: string; bedrooms: number; monthly_rent_cents: number; fmr_cents: number; status: UnitStatus; pets_allowed: PetType[];
     accessibility: UnitFacts['accessibility']; utilities_included: Utility[] | null; last_confirmed_at: Date | null;
@@ -392,4 +397,124 @@ export async function caseIdForRef(s: DisasterSession, ref: string): Promise<str
   if (!UUID.test(ref)) return null;
   const found = await s.client.query<{ case_id: string }>('SELECT case_id FROM households WHERE ref = $1', [ref]);
   return found.rows[0]?.case_id ?? null;
+}
+
+/** A home that fits a family, as its page lists it. */
+export interface FittingHome {
+  unitId: string;
+  addressText: string;
+  bedrooms: number;
+  monthlyRentCents: number;
+  photos: string[];
+  at: { lat: number; lon: number };
+  /** From the home to the family's farthest place, straight line. */
+  farthestMeters: number;
+  flags: Flag[];
+  /** Whom the newest match run proposes this home for: this family, another one, or nobody (it came up since, or nobody ahead needed it). */
+  proposedFor: 'this' | 'other' | null;
+}
+
+/** What a caseworker works one family from, beyond what HouseholdView holds. */
+export interface FamilyWork {
+  assignedTo: Caseworker | null;
+  caseworkers: Caseworker[];
+  /** Not closed, and with no home held or leased. */
+  waiting: boolean;
+  /** What the newest match run said about this family, when it was in that run. */
+  run: { clock: Date; outcome: Outcome; summary: string; eligibleUnitCount: number; rejections: Record<string, number> } | null;
+  /** The home the newest run proposes for it, while it is waiting and the home is still on offer. */
+  proposal: (FittingHome & { summary: string }) | null;
+  /** Every home that fits it now, nearest first, the proposal among them. Empty unless it is waiting. */
+  fits: FittingHome[];
+  watch: WatchView | null;
+}
+
+export async function getFamilyWork(s: DisasterSession, caseId: string, policy: MatchingPolicy, now: Date): Promise<FamilyWork> {
+  const h = await s.client.query<{ assigned_to: string | null; closed: boolean; open: boolean }>(
+    `SELECT h.assigned_to, h.closed_at IS NOT NULL AS closed,
+            EXISTS (SELECT FROM placements p WHERE p.disaster_id = h.disaster_id AND p.case_id = h.case_id AND p.state IN ('held', 'leased')) AS open
+       FROM households h WHERE h.case_id = $1`, [caseId]);
+  const row = h.rows[0];
+  if (!row) throw new Error(`household ${caseId} not found`);
+  const caseworkers = await caseworkersOf(s);
+  const assignedTo = row.assigned_to === null ? null
+    : caseworkers.find((c) => c.id === row.assigned_to)
+      ?? (await s.client.query<Caseworker>('SELECT id, display_name AS name FROM staff_accounts WHERE id = $1', [row.assigned_to])).rows[0] ?? null;
+  const waiting = !row.closed && !row.open;
+
+  const newest = await s.client.query<{ id: string; clock: Date }>('SELECT id, clock FROM match_runs ORDER BY created_at DESC, id DESC LIMIT 1');
+  const runId = newest.rows[0]?.id ?? null;
+  const result = runId === null ? undefined : (await s.client.query<{ outcome: Outcome; unit_id: string | null; explanation: { summary?: string; eligibleUnitCount?: number; rejections?: Record<string, number> } }>(
+    'SELECT outcome, unit_id, explanation FROM match_results WHERE run_id = $1 AND case_id = $2', [runId, caseId])).rows[0];
+  const run = result ? {
+    clock: newest.rows[0]!.clock, outcome: result.outcome, summary: result.explanation.summary ?? '',
+    eligibleUnitCount: result.explanation.eligibleUnitCount ?? 0, rejections: result.explanation.rejections ?? {},
+  } : null;
+
+  let fits: FittingHome[] = [];
+  if (waiting) {
+    const ranked = await homesFitting(s, caseId, policy, now);
+    const proposedFor = new Map(runId === null ? [] : (await s.client.query<{ unit_id: string; case_id: string }>(
+      'SELECT unit_id, case_id FROM match_results WHERE run_id = $1 AND unit_id IS NOT NULL', [runId])).rows.map((r) => [r.unit_id, r.case_id === caseId ? 'this' as const : 'other' as const]));
+    const facts = new Map((await s.client.query<{ id: string; address_text: string; bedrooms: number; monthly_rent_cents: number; lat: number; lon: number; photos: unknown }>(
+      `SELECT id, address_text, bedrooms, monthly_rent_cents, ST_Y(location) AS lat, ST_X(location) AS lon, source_extra -> 'photos' AS photos
+         FROM units WHERE id = ANY($1::uuid[])`, [ranked.map((r) => r.unitId)])).rows.map((u) => [u.id, u]));
+    fits = ranked.map((r) => {
+      const u = facts.get(r.unitId)!;
+      return {
+        unitId: r.unitId, addressText: u.address_text, bedrooms: u.bedrooms, monthlyRentCents: u.monthly_rent_cents, photos: photoList(u.photos),
+        at: { lat: u.lat, lon: u.lon }, farthestMeters: r.farthestMeters, flags: r.flags, proposedFor: proposedFor.get(r.unitId) ?? null,
+      };
+    });
+  }
+  const proposed = fits.find((f) => f.proposedFor === 'this');
+  return {
+    assignedTo, caseworkers, waiting, run,
+    proposal: proposed && result?.outcome === 'proposed' ? { ...proposed, summary: run!.summary } : null,
+    fits,
+    watch: await getWatch(s, caseId),
+  };
+}
+
+/** One home, for a caseworker who wants to look at it before doing anything. */
+export interface HomeView {
+  unit: UnitFacts;
+  /** The family the newest match run proposes it for, if any. */
+  proposedFor: { caseId: string; ref: string } | null;
+  /** The hold or lease on it now, if any. */
+  placement: { id: string; state: 'held' | 'leased'; caseId: string; ref: string } | null;
+  /** The family the caseworker came from, with how far the home is from each of its places, and whether it fits that family now. */
+  family: { caseId: string; ref: string; places: { kind: AnchorKind; meters: number }[]; points: { kind: AnchorKind; lat: number; lon: number }[]; fits: boolean; flags: Flag[]; isTheirProposal: boolean } | null;
+}
+
+export async function getHomeView(s: DisasterSession, unitId: string, forRef: string | null, policy: MatchingPolicy, now: Date): Promise<HomeView | null> {
+  if (!UUID.test(unitId)) return null;
+  const exists = await s.client.query('SELECT 1 FROM units WHERE id = $1', [unitId]);
+  if (!exists.rows[0]) return null;
+  const unit = await getUnitFacts(s, unitId);
+  const proposed = (await s.client.query<{ case_id: string; ref: string }>(
+    `SELECT r.case_id, h.ref FROM match_results r JOIN households h ON h.disaster_id = r.disaster_id AND h.case_id = r.case_id
+      WHERE r.run_id = (SELECT id FROM match_runs ORDER BY created_at DESC, id DESC LIMIT 1) AND r.unit_id = $1`, [unitId])).rows[0];
+  const open = (await s.client.query<{ id: string; state: 'held' | 'leased'; case_id: string; ref: string }>(
+    `SELECT p.id, p.state, p.case_id, h.ref FROM placements p JOIN households h ON h.disaster_id = p.disaster_id AND h.case_id = p.case_id
+      WHERE p.unit_id = $1 AND p.state IN ('held', 'leased')`, [unitId])).rows[0];
+  let family: HomeView['family'] = null;
+  if (forRef !== null && UUID.test(forRef)) {
+    const h = (await s.client.query<{ case_id: string; ref: string; anchors: Anchorish[] }>('SELECT case_id, ref, anchors FROM households WHERE ref = $1', [forRef])).rows[0];
+    if (h) {
+      const fit = (await homesFitting(s, h.case_id, policy, now)).find((f) => f.unitId === unitId);
+      family = {
+        caseId: h.case_id, ref: h.ref,
+        places: (h.anchors ?? []).map((a) => ({ kind: a.kind as AnchorKind, meters: Math.round(haversineMeters(a.location, unit.at)) })),
+        points: (h.anchors ?? []).map((a) => ({ kind: a.kind as AnchorKind, ...rounded(a.location) })),
+        fits: fit !== undefined, flags: fit?.flags ?? [], isTheirProposal: proposed?.case_id === h.case_id && unit.status === 'available',
+      };
+    }
+  }
+  return {
+    unit,
+    proposedFor: proposed && unit.status === 'available' ? { caseId: proposed.case_id, ref: proposed.ref } : null,
+    placement: open ? { id: open.id, state: open.state, caseId: open.case_id, ref: open.ref } : null,
+    family,
+  };
 }

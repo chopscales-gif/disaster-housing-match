@@ -298,6 +298,35 @@ export function rankUnitsForHousehold(
 }
 
 /**
+ * Every unit that meets every requirement for one household now, nearest
+ * first, with the same declined pairs a run leaves out. For the caseworker's
+ * page of one family and for watches (src/placement/watch.ts). Like
+ * rankUnitsForHousehold, it does not account for other waiting households:
+ * the run decides who is proposed what. Distances are straight-line.
+ */
+export function unitsFittingHousehold(
+  household: Household,
+  units: readonly Unit[],
+  policy: MatchingPolicy,
+  now: Date,
+  declined: readonly DeclinedPair[] = [],
+  calendar?: DisasterCalendar,
+): RankedUnit[] {
+  const declinedKeys = new Map<string, 'declined' | 'unanswered'>();
+  for (const d of declined) if (d.caseId === household.caseId) declinedKeys.set(pairKey(d.caseId, d.unitId), d.why ?? 'declined');
+  const ranked: RankedUnit[] = [];
+  for (const unit of units) {
+    const part = unitEligibility(unit, policy, now, calendar);
+    if (!part.passed) continue;
+    const result = evaluatePair(household, unit, policy, now, declinedKeys, calendar, part);
+    if (!result.eligible) continue;
+    ranked.push({ unitId: unit.id, checks: result.checks, flags: result.flags, proximity: proximity(household, unit, policy) });
+  }
+  ranked.sort((a, b) => a.proximity.costMeters - b.proximity.costMeters || compareText(a.unitId, b.unitId));
+  return ranked;
+}
+
+/**
  * The household and unit pairs a run will need drive times or school
  * districts for: every pair that meets every requirement, with the same
  * declined pairs and calendar the run uses. A routing service, or the school

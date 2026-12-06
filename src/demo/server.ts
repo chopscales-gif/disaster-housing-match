@@ -288,7 +288,7 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
 <div>
 <h1>Find a home for every family the flood displaced</h1>
 <p class="lede">${PROGRAM} is a working system for temporary housing after a disaster. Owners offer homes, every offer is checked against the map and the rent limits, and caseworkers are proposed the right home for each household, with a person making every decision.</p>
-<p>Start your own copy of a made-up flood in Salt Lake City: ten homes on offer, six displaced households and a match already run. Take any seat, change anything; nobody else sees your copy, and every copy is cleared overnight.</p>
+<p>Start your own copy of a made-up flood in Salt Lake City: eleven homes on offer, six displaced families and a match already run. Take any seat, change anything; nobody else sees your copy, and every copy is cleared overnight.</p>
 <form method="post" action="/start"><button class="primary" type="submit">Start your own copy</button></form>
 ${existing ? html`<p class="hint"><a href="/d/${existing}/">Go back to the copy you started</a></p>` : ''}
 </div>
@@ -296,7 +296,8 @@ ${existing ? html`<p class="hint"><a href="/d/${existing}/">Go back to the copy 
 </section>
 <h2>What you can do in it</h2>
 <ol class="steps">
-<li>As a caseworker, hold the home proposed for a wheelchair user and see what must be inspected before anyone moves in.</li>
+<li>As a caseworker, open one of your families, look through the photos of the home proposed for it, and hold it.</li>
+<li>Watch for new homes for a family, and see one turn up on your Alerts tab when an owner offers it.</li>
 <li>Register a household of your own, and watch a slip such as a missing minus sign get caught before anyone is matched to a home in the wrong country.</li>
 <li>As a reviewer, decide whether two spellings of one address are the same home; as an owner, offer a home and pick its photos.</li>
 </ol>
@@ -308,7 +309,7 @@ ${options.codeUrl ? html`<p class="hint">Modelled on FEMA's Direct Lease program
     return page('Your copy of the flood', html`
 <p class="lede">Choose a seat to work in. Each opens the screen that person uses, signed in as them; switch seats at any time from the bar at the top.</p>
 <ul class="screens">
-${seat('caseworker', 'Caseworker', 'Casey Caseworker', 'Register households, run the match, hold homes, record leases.')}
+${seat('caseworker', 'Caseworker', 'Casey Caseworker', 'Work your families one at a time: look at the homes that fit, hold one, and be told when a new one comes up.')}
 ${seat('reviewer', 'Reviewer', 'Riley Reviewer', 'Decide what intake could not: a home offered twice, an address the map cannot place.')}
 ${seat('owner', 'Owner', 'Olivia Owner', 'See your homes, offer another with its photos, change one or withdraw it.')}
 ${seat('manager', 'Property manager', 'Pat Property Manager', 'Many homes at once: send a spreadsheet of units.')}
@@ -316,7 +317,8 @@ ${seat('administrator', 'Administrator', 'Avery Administrator', 'Give and take a
 </ul>
 <h2>Try this first</h2>
 <ol class="steps">
-<li>As the caseworker, hold the home proposed for SYN-2026-000102, a wheelchair user, and see what must be checked before it is used.</li>
+<li>As the caseworker, open SYN-2026-000102 under My families, a wheelchair user. Look at the home proposed for them, and what must be checked before anyone moves in.</li>
+<li>Open the Alerts tab: a home came up for SYN-2026-000103, a family of six, after Casey started watching for them. Run the match and see where it goes.</li>
 <li>Register a household of your own. Leave the minus sign off a longitude and see it caught before anyone is matched to a home 900 km away.</li>
 <li>As the reviewer, decide whether 1021 Specimen Ave and 1021 E Specimen Ave are the same home.</li>
 </ol>

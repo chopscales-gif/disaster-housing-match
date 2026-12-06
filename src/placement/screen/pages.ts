@@ -1,7 +1,8 @@
 import { html, type Safe } from '../../review/screen/html.js';
 import { gallery, thumb } from '../../ui/photos.js';
+import { familyWork } from './family.js';
 import { formatDollars, formatTime, layout, type PageContext } from '../../review/screen/pages.js';
-import { BOARD_PAGE, type Board, type HouseholdView, type OpenPlacement, type PlacementView, type WaitingHousehold } from '../board.js';
+import { BOARD_PAGE, type Board, type FamilyWork, type HouseholdView, type OpenPlacement, type PlacementView, type UnitFacts, type WaitingHousehold } from '../board.js';
 import { REASON_MAX_LENGTH, type Decliner, type PlacementState } from '../placements.js';
 import type { PlacementPolicy } from '../policy.js';
 
@@ -9,8 +10,8 @@ import type { PlacementPolicy } from '../policy.js';
 
 /** Messages shown after something was done. Chosen by key, so nothing from the address bar reaches the page. */
 export const PLACEMENT_NOTICES = {
-  matched: 'The match was run. These are its proposals.',
-  held: 'The unit is held for the household.',
+  matched: 'The match was run. Every waiting family\'s proposal was worked out afresh.',
+  held: 'The home is held for the family. Talk to the family and the landlord, then record the lease once it is signed.',
   extended: 'The hold was given more time.',
   released: 'The hold was released. The unit is no longer set aside and the household is waiting again.',
   declined: 'The decline was recorded. The unit is no longer set aside, the household is waiting again, and this unit will not be proposed to it again unless someone allows that.',
@@ -19,7 +20,12 @@ export const PLACEMENT_NOTICES = {
   allowed: 'This unit may be proposed to this household again, from the next match run.',
   'household-closed': 'The household was closed. It is left out of matching until someone reopens it.',
   'household-reopened': 'The household was reopened. It is waiting again, from the next match run.',
-  'household-registered': 'The household was registered. It is waiting for a unit, from the next match run.',
+  'household-registered': 'The household was registered and given to you. Run the match to find it a home.',
+  assigned: 'The family was given to its new caseworker.',
+  'taken-on': 'The family is one of yours now.',
+  watching: 'Watching started. New homes that fit this family will show on your Alerts tab.',
+  'watch-stopped': 'Watching stopped. What it found stays on record.',
+  read: 'Marked as read.',
 } as const;
 export type PlacementNoticeKey = keyof typeof PLACEMENT_NOTICES;
 
@@ -57,6 +63,10 @@ export function timeLeft(until: Date, now: Date): string {
 }
 
 const words = (code: string) => code.replaceAll('_', ' ');
+/** The engine names a unit by its ID in its sentence; a person reading the page about that home needs "This home". */
+/** The name of whoever did something, without the account number it is recorded under. */
+export const personOf = (actor: string) => actor.replace(/ \(staff [0-9a-f-]{36}\)$/, '');
+export const readable = (summary: string) => summary.replace(/^Unit [0-9a-f-]{36} /, 'This home ');
 const list = (items: readonly string[], none: string) => (items.length === 0 ? none : items.map(words).join(', '));
 const hoursText = (n: number) => `${n} hour${n === 1 ? '' : 's'}`;
 
@@ -74,7 +84,7 @@ function waitingWhy(w: WaitingHousehold): string {
   switch (w.why) {
     case 'not_in_run': return 'Not in the newest match run: registered, reopened, or back from a hold or a lease since. Run the match.';
     case 'proposal_gone': return 'The unit the newest match run proposed is no longer on offer. Run the match.';
-    default: return w.summary ?? '';
+    default: return readable(w.summary ?? '');
   }
 }
 
@@ -122,14 +132,15 @@ export function boardPage(
 ): string {
   const message = state.error ? { kind: 'alert' as const, text: state.error } : state.done ? { kind: 'done' as const, text: PLACEMENT_NOTICES[state.done] } : undefined;
   const body = html`
-<p class="lede">A match run proposes a unit for a household and changes nothing. A unit is set aside only when a person holds it here.</p>
+<p class="lede">Every household in the disaster at once, for a supervisor or for running the match. To work one family at a time, open My families.</p>
+<p class="hint">The match shares the homes out among all the waiting households together, highest priority first, so that one home is never proposed to two. It proposes and changes nothing: a home is set aside only when a person holds it.</p>
 <div class="toolbar">
 <form class="inline" method="post" action="/placements/match">
 <input type="hidden" name="csrf" value="${ctx.csrfToken}">
 <button class="primary" type="submit">Run the match</button>
 </form>
 <p class="hint">${board.run
-    ? `The proposals below come from the newest match run, made ${formatTime(board.run.clock)} by ${board.run.actor}. Running it again works them out afresh from the units and households as they stand now; it changes no hold and no lease.`
+    ? `The proposals below come from the newest match run, made ${formatTime(board.run.clock)} by ${personOf(board.run.actor)}. Running it again works them out afresh from the units and households as they stand now; it changes no hold and no lease.`
     : 'No match has been run in this disaster.'}</p>
 </div>
 ${boardMap(board)}
@@ -144,7 +155,7 @@ ${board.proposals.rows.length === 0
 <tbody>
 ${board.proposals.rows.map((p) => html`<tr>
 <td><a href="/households/${p.householdRef}">${p.caseId}</a></td>
-<td><div class="home">${thumb(p.photos)}<div><span class="address">${p.addressText}</span></div></div></td>
+<td><div class="home"><a href="/homes/${p.unitId}?for=${p.householdRef}" tabindex="-1" aria-hidden="true">${thumb(p.photos)}</a><div><a class="address" href="/homes/${p.unitId}?for=${p.householdRef}">${p.addressText}</a></div></div></td>
 <td>${p.bedrooms}</td>
 <td>${formatDollars(p.monthlyRentCents)}</td>
 <td>${p.flags.length === 0 ? 'Nothing flagged' : html`<details><summary>${p.flags.length === 1 ? '1 thing' : `${p.flags.length} things`} to check</summary><ul>${p.flags.map((f) => html`<li>${f.detail}</li>`)}</ul></details>`}</td>
@@ -182,7 +193,7 @@ ${board.holds.rows.length === 0 ? html`<p class="empty">No unit is held.</p>` : 
 <h2 id="leases">Units leased (${board.leases.total})</h2>
 ${shown(board.leases.total, board.leases.rows.length)}
 ${board.leases.rows.length === 0 ? html`<p class="empty">No lease has been recorded.</p>` : openTable(board.leases.rows, 'leases', now, true)}`;
-  return layout(ctx, 'Placements', body, message);
+  return layout(ctx, 'All households', body, message);
 }
 
 export type HoldAction = 'extend' | 'release' | 'decline' | 'lease' | 'end-lease' | 'allow-again';
@@ -198,12 +209,30 @@ export interface HoldFormState {
   offer?: string;
 }
 
+/** What a caseworker needs to know of a home to offer it and to reach its landlord. */
+export function unitFacts(ctx: PageContext, unit: UnitFacts): Safe {
+  const features = Object.entries(unit.accessibility).filter(([, finding]) => finding?.present);
+  return html`<dl>
+<dt>Address</dt><dd>${ctx.roles.includes('reviewer') ? html`<a href="/units/${unit.id}">${unit.addressText}</a>` : unit.addressText}</dd>
+<dt>Status now</dt><dd>${unit.status}</dd>
+<dt>Bedrooms</dt><dd>${unit.bedrooms}</dd>
+<dt>Monthly rent asked</dt><dd>${formatDollars(unit.monthlyRentCents)}</dd>
+<dt>HUD Fair Market Rent</dt><dd>${formatDollars(unit.fmrCents)}. It counts rent and utilities together.</dd>
+<dt>Utilities the rent covers</dt><dd>${unit.utilitiesIncluded === null ? 'The source did not say' : list(unit.utilitiesIncluded, 'None')}</dd>
+<dt>Can be moved into from</dt><dd>${unit.availableFrom ?? 'The source did not say'}</dd>
+<dt>Shortest lease the owner states</dt><dd>${unit.minLeaseMonths === null ? 'The source did not say' : `${unit.minLeaseMonths} month${unit.minLeaseMonths === 1 ? '' : 's'}`}</dd>
+<dt>Pets allowed</dt><dd>${list(unit.petsAllowed, 'None')}. A service or assistance animal is not a pet.</dd>
+<dt>Accessibility features claimed</dt><dd>${features.length === 0 ? 'None on record' : features.map(([feature, finding]) => `${words(feature)} (${words(finding!.evidence)})`).join(', ')}</dd>
+<dt>Vacancy last confirmed</dt><dd>${unit.lastConfirmedAt ? formatTime(unit.lastConfirmedAt) : 'Never'}</dd>
+<dt>Landlord</dt><dd>${unit.landlord ? [unit.landlord.displayName, unit.landlord.phone, unit.landlord.email].filter(Boolean).join(', ') : 'No contact on file'}</dd>
+</dl>`;
+}
+
 export function holdPage(ctx: PageContext, view: PlacementView, now: Date, state: HoldFormState = {}): string {
   const { placement: p, unit } = view;
   const message = state.error ? { kind: 'alert' as const, text: state.error } : state.done ? { kind: 'done' as const, text: PLACEMENT_NOTICES[state.done] } : undefined;
   const draft = (action: HoldAction) => (state.sent === action ? state.reason ?? '' : '');
   const csrf = html`<input type="hidden" name="csrf" value="${ctx.csrfToken}">`;
-  const features = Object.entries(unit.accessibility).filter(([, finding]) => finding?.present);
 
   let forms: Safe;
   if (p.state === 'held') {
@@ -293,6 +322,7 @@ ${reasonField('allow-reason', 'Why it may be proposed again', draft('allow-again
   ];
   const lines = view.places.map((a) => [[a.lon, a.lat], [unit.at.lon, unit.at.lat]]);
   const body = html`
+<p><a href="/households/${view.householdRef}">Back to ${p.caseId}</a></p>
 ${warnings}
 <div class="grid-2 hold-top">
 <div>${gallery(unit.photos)}</div>
@@ -303,7 +333,7 @@ ${warnings}
 <dl>
 <dt>State</dt><dd>${stateLabel(p)}</dd>
 <dt>Household</dt><dd><a href="/households/${view.householdRef}">${p.caseId}</a></dd>
-<dt>Held since</dt><dd>${formatTime(p.heldAt)}, by ${p.createdBy}</dd>
+<dt>Held since</dt><dd>${formatTime(p.heldAt)}, by ${personOf(p.createdBy)}</dd>
 ${p.state === 'held' ? html`<dt>Runs out</dt><dd>${formatTime(p.expiresAt)} (${timeLeft(p.expiresAt, now)}${p.expiresAt.getTime() > now.getTime() ? ' left' : ''})</dd>` : ''}
 <dt>Extended</dt><dd>${p.extensions} of ${p.policy.maxExtensions} time${p.policy.maxExtensions === 1 ? '' : 's'}</dd>
 ${p.leasedAt ? html`<dt>Lease recorded</dt><dd>${formatTime(p.leasedAt)}</dd>` : ''}
@@ -311,23 +341,10 @@ ${p.closedAt ? html`<dt>Closed</dt><dd>${formatTime(p.closedAt)}</dd>` : ''}
 </dl>
 
 <h2 id="unit">The unit</h2>
-<dl>
-<dt>Address</dt><dd>${ctx.roles.includes('reviewer') ? html`<a href="/units/${unit.id}">${unit.addressText}</a>` : unit.addressText}</dd>
-<dt>Status now</dt><dd>${unit.status}</dd>
-<dt>Bedrooms</dt><dd>${unit.bedrooms}</dd>
-<dt>Monthly rent asked</dt><dd>${formatDollars(unit.monthlyRentCents)}</dd>
-<dt>HUD Fair Market Rent</dt><dd>${formatDollars(unit.fmrCents)}. It counts rent and utilities together.</dd>
-<dt>Utilities the rent covers</dt><dd>${unit.utilitiesIncluded === null ? 'The source did not say' : list(unit.utilitiesIncluded, 'None')}</dd>
-<dt>Can be moved into from</dt><dd>${unit.availableFrom ?? 'The source did not say'}</dd>
-<dt>Shortest lease the owner states</dt><dd>${unit.minLeaseMonths === null ? 'The source did not say' : `${unit.minLeaseMonths} month${unit.minLeaseMonths === 1 ? '' : 's'}`}</dd>
-<dt>Pets allowed</dt><dd>${list(unit.petsAllowed, 'None')}. A service or assistance animal is not a pet.</dd>
-<dt>Accessibility features claimed</dt><dd>${features.length === 0 ? 'None on record' : features.map(([feature, finding]) => `${words(feature)} (${words(finding!.evidence)})`).join(', ')}</dd>
-<dt>Vacancy last confirmed</dt><dd>${unit.lastConfirmedAt ? formatTime(unit.lastConfirmedAt) : 'Never'}</dd>
-<dt>Landlord</dt><dd>${unit.landlord ? [unit.landlord.displayName, unit.landlord.phone, unit.landlord.email].filter(Boolean).join(', ') : 'No contact on file'}</dd>
-</dl>
+${unitFacts(ctx, unit)}
 
 <h2 id="why">Why this unit was proposed</h2>
-<p>From the match run made ${formatTime(view.proposal.runClock)}. ${view.proposal.summary}</p>
+<p>From the match run made ${formatTime(view.proposal.runClock)}. ${readable(view.proposal.summary)}</p>
 ${view.proposal.flags.length === 0 ? '' : html`<p>Check before the unit is used:</p><ul>${view.proposal.flags.map((f) => html`<li>${f.detail}</li>`)}</ul>`}
 
 <h2 id="actions">What can be done</h2>
@@ -337,7 +354,7 @@ ${forms}
 <div class="scroll" role="region" aria-labelledby="events" tabindex="0"><table aria-labelledby="events">
 <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Reason</th><th scope="col">Then ran out</th></tr></thead>
 <tbody>
-${view.events.map((e) => html`<tr><td>${formatTime(e.at)}</td><td>${e.actor}</td><td>${e.fromState === null ? 'held' : e.fromState === e.toState ? 'extended' : words(e.toState)}</td><td>${e.reason}</td><td>${e.expiresAt ? formatTime(e.expiresAt) : ''}</td></tr>`)}
+${view.events.map((e) => html`<tr><td>${formatTime(e.at)}</td><td>${personOf(e.actor)}</td><td>${e.fromState === null ? 'held' : e.fromState === e.toState ? 'extended' : words(e.toState)}</td><td>${e.reason}</td><td>${e.expiresAt ? formatTime(e.expiresAt) : ''}</td></tr>`)}
 </tbody>
 </table></div>`;
   return layout(ctx, `${stateLabel(p)}: ${unit.addressText}`, body, message);
@@ -347,14 +364,19 @@ export interface HouseholdFormState {
   done?: PlacementNoticeKey;
   error?: string;
   reason?: string;
+  /** The distance last chosen on the watch form. */
+  km?: string;
 }
 
-export function householdPage(ctx: PageContext, view: HouseholdView, state: HouseholdFormState = {}): string {
+/** One family's page. With `work`, it opens with what the caseworker works the family from (src/placement/screen/family.ts). */
+export function householdPage(ctx: PageContext, view: HouseholdView, state: HouseholdFormState = {}, work?: FamilyWork): string {
   const message = state.error ? { kind: 'alert' as const, text: state.error } : state.done ? { kind: 'done' as const, text: PLACEMENT_NOTICES[state.done] } : undefined;
   const open = view.placements.find((p) => p.state === 'held' || p.state === 'leased');
   const csrf = html`<input type="hidden" name="csrf" value="${ctx.csrfToken}">`;
   const body = html`
 <p class="hint">This screen holds what matching needs and nothing else: no name, no contact detail. The household's file is in the system of record under this case ID.</p>
+${work ? familyWork(ctx, view, work, state.km) : ''}
+<h2 id="about">About this family</h2>
 <dl>
 <dt>Now</dt><dd>${view.closed
     ? `Closed ${formatTime(view.closed.at)} by ${view.closed.by}: ${view.closed.reason}`
@@ -366,7 +388,7 @@ export function householdPage(ctx: PageContext, view: HouseholdView, state: Hous
 <dt>Priority tier</dt><dd>${view.priorityTier}</dd>
 <dt>Registered</dt><dd>${formatTime(view.registeredAt)}</dd>
 </dl>
-${view.anchors.length
+${view.anchors.length && !work
     ? html`<p class="sr">Map of the places this household needs to stay near, each to about 100 metres.</p>
 <div class="map" data-points="${JSON.stringify(view.anchors.map((x) => ({ lat: x.lat, lon: x.lon, kind: x.kind === 'damaged_dwelling' ? 'family' : 'place', label: `${words(x.kind)} (to about 100 m)` })))}" data-lines="[]"></div>
 <p class="legend"><span class="k-family">Damaged home</span><span class="k-place">School, work or medical care</span></p>`

@@ -10,6 +10,7 @@ import { actorFor, endSession, findGrantedAccount, formTokenFor, startSession, u
 import { assertValidPolicy, DEFAULT_POLICY, type MatchingPolicy } from '../../domain/policy.js';
 import type { Geocoder, PlaceLookup } from '../../intake/geocoding/geocoder.js';
 import { expireHolds } from '../../placement/placements.js';
+import { checkWatches, unseenAlertCount, WATCH_ACTOR } from '../../placement/watch.js';
 import { assertValidPlacementPolicy, DEFAULT_PLACEMENT_POLICY, type PlacementPolicy } from '../../placement/policy.js';
 import { isPlacementArea, isPlacementPost, placementGet, placementPost, type Answer, type PlacementEnv } from '../../placement/screen/routes.js';
 import { audit, withDisaster, type DisasterSession, type MatchTools } from '../../registry/repository.js';
@@ -160,6 +161,8 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
   if (!(Number.isFinite(expiryEvery) && expiryEvery >= 0)) throw new Error('holdExpiryEverySeconds must be zero or more.');
   const expire = async () => {
     await withDisaster(pool, disasterId, EXPIRY_ACTOR, (s) => expireHolds(s, clock()));
+    // Then the watches, against the homes as they stand once those holds are over.
+    await withDisaster(pool, disasterId, WATCH_ACTOR, (s) => checkWatches(s, matchingPolicy, clock()));
   };
   const disaster = await withDisaster(pool, disasterId, SIGN_IN_ACTOR, getDisaster);
   const tools = options.geocoder && options.places ? { geocoder: options.geocoder, places: options.places } : null;
@@ -293,7 +296,7 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     const account = check.session.account;
     const actor = actorFor(account);
     const csrfToken = formTokenFor(token!);
-    const ctx: PageContext = { disaster, actor, signedInAs: account.displayName, csrfToken, canPlace: tools !== null, roles: account.roles };
+    const ctx: PageContext = { disaster, actor, signedInAs: account.displayName, csrfToken, canPlace: tools !== null, roles: account.roles, accountId: account.id };
     const session = <T>(work: (s: DisasterSession) => Promise<T>) => withDisaster(pool, disasterId, actor, work);
     /**
      * For anything that changes something: the session is checked again inside
@@ -316,7 +319,7 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     const needs: StaffRole = placementArea ? 'caseworker' : 'reviewer';
     if (!signingOut && !account.roles.includes(needs)) {
       // The front door sends a person to the area they do have.
-      if (get && parts.length === 0) return redirect(res, '/placements');
+      if (get && parts.length === 0) return redirect(res, '/households');
       await session((s) => audit(s, 'auth.not_permitted', 'staff_session', check.session.id, { accountId: account.id, needs, method: req.method ?? '', area: parts[0] ?? '' }));
       // Nothing of a form sent here is read.
       if (!get) res.setHeader('Connection', 'close');
@@ -328,7 +331,9 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     };
 
     if (get) {
-      if (placementArea) return answer(await placementGet(placementEnv, parts, given));
+      if (placementArea) return answer(await placementGet(placementEnv, parts, given, url.searchParams.get('for')));
+      // The review pages of someone who is also a caseworker still show how many of their alerts are new.
+      if (account.roles.includes('caseworker')) ctx.alerts = await session((s) => unseenAlertCount(s, account.id));
       if (parts.length === 0) {
         const [open, undetermined, paused] = await session(async (s) => [await listOpenRecords(s), await listUndeterminedUnits(s), await listPausedUnits(s)] as const);
         return send(res, 200, queuePage(ctx, open, undetermined, paused, done));

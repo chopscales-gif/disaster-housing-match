@@ -131,7 +131,7 @@ describe('registering a household from the staff screen', () => {
       const [row] = await auditRows(disaster, 'household.registered');
       expect(row).toMatchObject({ entity_id: 'SYN-100200300', actor: expect.stringContaining(REVIEWER_NAME) });
       const page = await (await test.browser.get(to)).text();
-      expect(page).toContain('The household was registered.');
+      expect(page).toContain('The household was registered and given to you.');
       expect(page).toContain('Waiting for a unit');
 
       // The board says to run the match; the match proposes the one unit; the unit can be held.

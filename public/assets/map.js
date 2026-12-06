@@ -1,11 +1,11 @@
 // Draws every element with class "map" as a map of central Salt Lake City, from the points in its
 // data-points attribute: [{ lat, lon, kind, label, href? }], and the lines in data-lines: [[[lon, lat], [lon, lat]], ...].
-// Kinds: home (a unit on offer or proposed), held, leased, family (a household's damaged home, rounded to about
+// Kinds: home (a unit on offer or proposed), other (another home that fits), held, leased, family (a household's damaged home, rounded to about
 // 100 m by the page), place (a school, work or medical place the household needs, rounded the same way).
 // The map library, its worker, the basemap tiles, glyphs and sprites are all served from this site (/assets).
 // A page without a map loads nothing.
 
-const COLOURS = { home: '#17859a', held: '#0d4f5e', leased: '#3a5bc7', family: '#c2410c', place: '#f59e0b' };
+const COLOURS = { home: '#17859a', held: '#0d4f5e', leased: '#3a5bc7', family: '#c2410c', place: '#f59e0b', other: '#7d8e98' };
 const BOUNDS = [[-112.0, 40.7], [-111.77, 40.82]];
 
 const maps = document.querySelectorAll('.map[data-points]');

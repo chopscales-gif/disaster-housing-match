@@ -115,6 +115,24 @@ Each list shows at most 200 rows and says how many there are in all.
 | `screen/pages.ts` | The pages. Pure functions from data to text. |
 | `screen/register.ts` | The household registration form: its checks, address lookup for the places, and its page. |
 
+## A caseworker's families, and watching for homes (migration 035)
+
+Built 2026-12-06. A caseworker works one family at a time; the match still shares the homes out among every waiting family together, so that priority counts and no home is proposed twice.
+
+- **Who works which family** (`caseload.ts`). `households.assigned_to` names one caseworker on the disaster. Registering a family gives it to the caseworker who registered it; anyone with the caseworker role can take a family on or give it to another caseworker. Each change is audited (`household.assigned`). It decides whose list a family is on, not who may act on it.
+- **Homes that fit** (`unitsFittingHousehold` in `src/matching/engine.ts`). Every home on offer that passes every check for one family, with the same declined pairs a run leaves out, nearest first, straight-line distances. A home that fits is not a home the family will be proposed: the run decides that.
+- **Watches** (`watch.ts`). A caseworker asks to be told when a new home fits a family within 2, 5, 10 or 20 km of every place it gave. The homes that fit when the watch starts are recorded as known and never shown as news. `checkWatches` runs with hold expiry (the screen's timer, and before every caseworker page) under `system: watch check`: a home that starts to fit is recorded once; one that stops fitting is marked gone, and if it fits again it is news again. A watch stops by itself when its family is closed or has a home held or leased. Nobody is sent anything: the family's caseworker sees the homes on the Alerts tab, and opening a home from it marks it read.
+
+| Address | What it is |
+|---|---|
+| `/households` | My families: the caseworker's own families, where each stands and its home; the families nobody has taken on. |
+| `/households/<ref>` | One family: the home proposed for it, the other homes that fit, a map, why other homes do not fit, its watch, then what is below. |
+| `/homes/<unit>?for=<ref>` | One home, without holding it: photographs, map, distances to the family's places, its facts, and a Hold button only when the newest run proposes it to that family. |
+| `/alerts` | The homes watches found for this caseworker's families. |
+| `/placements` | All households: the whole disaster at once, as before. |
+
+Checking every watch loads every home and every watched family, once a minute and before each caseworker page. That is nothing at the demo's size; for thousands of watched families it would want the check moved to the timer alone.
+
 ## What the database enforces
 
 - A placement can only be made for a pair a match run proposed (foreign key to `match_results`), and a run proposes a unit to one household.
@@ -128,7 +146,7 @@ Each list shows at most 200 rows and says how many there are in all.
 
 ## What is not built
 
-- Any warning that a hold is about to run out beyond the bold time on the list. Nobody is sent anything.
+- Any warning that a hold is about to run out beyond the bold time on the list. Nobody is sent anything, for holds or for watches.
 - Telling the household or the landlord anything.
 - Offering a household more than one unit at a time, or a waiting list for a unit.
 - Lease terms, dates or documents. `leased` records that a person said the lease was signed, and when.

@@ -45,6 +45,7 @@ The live demo is the same code as a Vercel function on a Neon PostgreSQL databas
 - **A review queue** for whatever intake cannot be sure of: an address the map data cannot place, a home that may already be listed, a property whose program fit is unclear. Intake never guesses.
 - **Matching**: eleven eligibility rules, priority order, and a minimum-cost assignment of homes to households by drive time to each household's key places (damaged home, school, work, medical care), keeping accessible homes for those who need them. Every proposal explains itself and is reproducible from what was stored.
 - **Placements**: holds that run out, extensions, declines, leases and lease ends, all checked against the latest match and enforced by the database.
+- **A caseworker's own families**: each caseworker works one family at a time, seeing the home proposed for it, every other home that fits and whose it is, and can open any home to look at it without holding it. They can ask to be told when a new home fits a family within a chosen distance; it shows on their Alerts tab. The match underneath still shares homes out among every waiting family together, so priority counts and no home is proposed twice.
 - **Staff sign-in** through OpenID Connect, with per-disaster roles given and taken away on an administrator screen.
 - **Data protection**: row-level security per disaster, separate database logins per screen, append-only history and an audit log of every decision. No survivor name or contact detail is ever stored.
 

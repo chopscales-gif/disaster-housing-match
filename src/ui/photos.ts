@@ -41,9 +41,11 @@ const src = (file: string) => `/assets/photos/${file}`;
 export function gallery(names: readonly string[]): Safe | '' {
   const [lead, ...more] = photosNamed(names);
   if (!lead) return html`<p class="empty">No photographs were sent with this home.</p>`;
+  // Each photograph opens full size.
   return html`<div class="gallery">
-<img class="lead" src="${src(lead.file)}" alt="${lead.alt}" width="1600" height="1200">
-${more.length ? html`<div class="more">${more.slice(0, 3).map((p) => html`<img src="${src(p.small)}" alt="${p.alt}" width="560" height="420" loading="lazy">`)}</div>` : ''}
+<a class="lead" href="${src(lead.file)}" target="_blank" rel="noopener"><img src="${src(lead.file)}" alt="${lead.alt}" width="1600" height="1200"><span class="sr"> (opens full size)</span></a>
+${more.length ? html`<div class="more">${more.slice(0, 3).map((p) => html`<a href="${src(p.file)}" target="_blank" rel="noopener"><img src="${src(p.small)}" alt="${p.alt}" width="560" height="420" loading="lazy"><span class="sr"> (opens full size)</span></a>`)}</div>` : ''}
+${more.length > 3 ? html`<p class="hint">${more.length - 3} more: ${more.slice(3).map((p, i) => html`${i ? ', ' : ''}<a href="${src(p.file)}" target="_blank" rel="noopener">${p.room}</a>`)}.</p>` : ''}
 </div>`;
 }
 
@@ -53,6 +55,14 @@ export function thumb(names: readonly string[]): Safe {
   return first
     ? html`<img class="thumb" src="${src(first.small)}" alt="" width="560" height="420" loading="lazy">`
     : html`<span class="thumb thumb-none" aria-hidden="true"></span>`;
+}
+
+/** A card's photograph: the first, larger than a thumbnail; a plain tile when the home has none. */
+export function cover(names: readonly string[]): Safe {
+  const [first] = photosNamed(names);
+  return first
+    ? html`<img class="cover" src="${src(first.small)}" alt="" width="560" height="420" loading="lazy">`
+    : html`<span class="cover thumb-none" aria-hidden="true"></span>`;
 }
 
 /** Checkboxes with pictures, for an owner choosing a new home's photographs. */

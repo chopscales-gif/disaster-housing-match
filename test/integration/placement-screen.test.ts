@@ -161,9 +161,10 @@ describe('who may reach the placement pages', () => {
 
   it('sends a caseworker who is not a reviewer from the front door to the placements', async () => {
     const res = await cw.get('/');
-    expect([res.status, res.headers.get('location')]).toEqual([303, '/placements']);
-    const page = await (await cw.get('/placements')).text();
-    expect(page).toContain('<li><a href="/placements" aria-current="page">Placements</a></li>');
+    expect([res.status, res.headers.get('location')]).toEqual([303, '/households']);
+    const page = await (await cw.get('/households')).text();
+    expect(page).toContain('<li><a href="/households" aria-current="page">My families</a></li>');
+    expect(page).toContain('<li><a href="/placements">All households</a></li>');
     expect(page).not.toContain('Waiting for review');
     expect(page).not.toContain('Decisions made');
   });
@@ -243,7 +244,7 @@ describe('who may reach the placement pages', () => {
     try {
       const front = await (await screen.get('/')).text();
       expect(front).toContain('Waiting for review');
-      expect(front).toContain('<li><a href="/placements">Placements</a></li>');
+      expect(front).toContain('<li><a href="/households">My families</a></li>');
       const id = await screen.hold();
       const page = await (await screen.get(`/placements/${id}`)).text();
       expect(page).toContain(`<a href="/units/${both.units[0]}">1 Synthetic Street</a>`);
@@ -298,7 +299,7 @@ describe('the placements page', () => {
     expect(runs.rows).toEqual([{ actor: cw.test.actor }]);
 
     const page = await (await cw.get('/placements?notice=matched')).text();
-    expect(page).toContain('<div class="done" role="status"><p>The match was run. These are its proposals.</p></div>');
+    expect(page).toContain('<div class="done" role="status"><p>The match was run. Every waiting family&#39;s proposal was worked out afresh.</p></div>');
     expect(page).toContain('Proposed units (2)');
     expect(page).toContain('Households waiting with no proposal (1)');
     expect(page).toContain(`<a href="/households/${sc.refs[0]}">${sc.cases[0]}</a>`);
@@ -363,7 +364,7 @@ describe('the placements page', () => {
 
     const page = await (await cw.get(at)).text();
     expect(page).toContain('<h1>Held: 1 Synthetic Street</h1>');
-    expect(page).toContain('The unit is held for the household.');
+    expect(page).toContain('The home is held for the family.');
     expect(page).toContain(`<a href="/households/${sc.refs[0]}">${sc.cases[0]}</a>`);
     // A caseworker who is not a reviewer gets the address, not a link to a page they cannot open.
     expect(page).toContain('<dt>Address</dt><dd>1 Synthetic Street</dd>');
@@ -391,7 +392,7 @@ describe('the placements page', () => {
 
   it('answers 404 for what is not there', async () => {
     const nobody = '00000000-0000-4000-8000-000000000000';
-    for (const at of [`/placements/${nobody}`, `/households/${nobody}`, '/placements/not-an-id', '/placements/a/b/c', '/households']) {
+    for (const at of [`/placements/${nobody}`, `/households/${nobody}`, '/placements/not-an-id', '/placements/a/b/c', '/households/a/b/c', `/homes/${nobody}`, '/homes/not-an-id', '/alerts/x']) {
       expect((await cw.get(at)).status, at).toBe(404);
     }
     for (const at of [`/placements/${nobody}/explode`, '/placements/elsewhere', `/households/${nobody}/open`, '/households/not-a-ref/close']) {

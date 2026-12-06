@@ -4,14 +4,17 @@ import type { Address } from '../../intake/canonical.js';
 import type { GeocodeResult } from '../../intake/geocoding/geocoder.js';
 import { registerHousehold, type DisasterSession, type MatchTools } from '../../registry/repository.js';
 import { messagePage, type PageContext } from '../../review/screen/pages.js';
-import { caseIdForRef, getBoard, getHouseholdView, getPlacementView } from '../board.js';
+import { caseIdForRef, getBoard, getFamilyWork, getHomeView, getHouseholdView, getPlacementView } from '../board.js';
+import { assignHousehold, listFamilies } from '../caseload.js';
+import { listAlerts, markAlertsSeen, startWatch, stopWatch, unseenAlertCount } from '../watch.js';
+import { alertsPage, homePage, myFamiliesPage } from './family.js';
 import { matchAfterExpiry } from '../match.js';
 import {
   allowPairAgain, closeHousehold, confirmLease, declineHold, DECLINERS, endLease, extendHold, placeHold, PlacementRefused, releaseHold, reopenHousehold,
   type Decliner,
 } from '../placements.js';
 import type { PlacementPolicy } from '../policy.js';
-import { boardPage, holdPage, householdPage, PLACEMENT_NOTICES, type HoldAction, type PlacementNoticeKey } from './pages.js';
+import { boardPage, holdPage, householdPage, PLACEMENT_NOTICES, type HoldAction, type HouseholdFormState, type PlacementNoticeKey } from './pages.js';
 import { blankHouseholdForm, checkAnchorAreas, householdRequestFrom, householdValuesFrom, locateAnchors, registerHouseholdPage } from './register.js';
 
 /**
@@ -30,7 +33,7 @@ export interface PlacementEnv {
   session<T>(work: (s: DisasterSession) => Promise<T>): Promise<T>;
   /** Changes, as the signed-in person, with the session checked again in the same transaction. */
   change<T>(work: (s: DisasterSession) => Promise<T>): Promise<T>;
-  /** Ends every hold that has run out, under the system's name and not the signed-in person's. */
+  /** Ends every hold that has run out and checks every watch, under the system's name and not the signed-in person's. */
   expire(): Promise<void>;
   now(): Date;
   matchingPolicy: MatchingPolicy;
@@ -46,11 +49,11 @@ const UUID = z.uuid();
 const isId = (text: string | undefined): text is string => UUID.safeParse(text).success;
 
 const HOLD_ACTIONS: readonly string[] = ['extend', 'release', 'decline', 'lease', 'end-lease', 'allow-again'] satisfies readonly HoldAction[];
-const HOUSEHOLD_ACTIONS: readonly string[] = ['close', 'reopen'];
+const HOUSEHOLD_ACTIONS: readonly string[] = ['close', 'reopen', 'assign', 'watch', 'unwatch'];
 
 /** Whether the screen's placement area covers this address. Decides which role a request needs. */
 export function isPlacementArea(parts: readonly string[]): boolean {
-  return parts[0] === 'placements' || parts[0] === 'households';
+  return parts[0] === 'placements' || parts[0] === 'households' || parts[0] === 'homes' || parts[0] === 'alerts';
 }
 
 /** Whether a form may be sent to this address. Asked before the form is read. */
@@ -59,37 +62,78 @@ export function isPlacementPost(parts: readonly string[]): boolean {
     if (parts.length === 2) return parts[1] === 'match' || parts[1] === 'hold';
     return parts.length === 3 && isId(parts[1]) && HOLD_ACTIONS.includes(parts[2]!);
   }
+  if (parts[0] === 'alerts') return (parts.length === 2 && parts[1] === 'seen-all') || (parts.length === 3 && isId(parts[1]) && parts[2] === 'seen');
   if (parts[0] === 'households' && parts.length === 2) return parts[1] === 'new';
   return parts[0] === 'households' && parts.length === 3 && isId(parts[1]) && HOUSEHOLD_ACTIONS.includes(parts[2]!);
 }
+
+/** The pages a match may be run from and come back to. Anything else goes to All households. */
+const MATCH_BACK = /^\/(households(\/[0-9a-f-]{36})?|homes\/[0-9a-f-]{36}\?for=[0-9a-f-]{36})$/;
 
 const noticeFor = (given: string | null): PlacementNoticeKey | undefined =>
   given !== null && Object.hasOwn(PLACEMENT_NOTICES, given) ? (given as PlacementNoticeKey) : undefined;
 
 async function board(env: PlacementEnv, status: number, state: { done?: PlacementNoticeKey; error?: string }): Promise<Answer> {
-  await env.expire();
+  await freshen(env);
   const now = env.now();
   return { status, body: boardPage(env.ctx, await env.session(getBoard), env.placementPolicy, now, state) };
 }
 
-export async function placementGet(env: PlacementEnv, parts: readonly string[], notice: string | null): Promise<Answer | null> {
+/** Ends what has run out, checks the watches, and counts this person's unread alerts for the tab. */
+async function freshen(env: PlacementEnv): Promise<void> {
+  await env.expire();
+  if (env.ctx.accountId) env.ctx.alerts = await env.session((s) => unseenAlertCount(s, env.ctx.accountId!));
+}
+
+async function families(env: PlacementEnv, message?: { kind: 'done' | 'alert'; text: string }): Promise<string> {
+  await freshen(env);
+  const [mine, nobody] = await env.session(async (s) => [env.ctx.accountId ? await listFamilies(s, env.ctx.accountId) : { total: 0, rows: [] }, await listFamilies(s, null)] as const);
+  return myFamiliesPage(env.ctx, mine, nobody, env.now(), message);
+}
+
+async function familyPage(env: PlacementEnv, ref: string, status: number, state: HouseholdFormState): Promise<Answer | null> {
+  const page = await env.session(async (s) => {
+    const view = await getHouseholdView(s, ref);
+    if (!view) return null;
+    return householdPage(env.ctx, view, state, await getFamilyWork(s, view.caseId, env.matchingPolicy, env.now()));
+  });
+  return page === null ? null : { status, body: page };
+}
+
+export async function placementGet(env: PlacementEnv, parts: readonly string[], notice: string | null, forRef: string | null = null): Promise<Answer | null> {
   const done = noticeFor(notice);
+  const doneMessage = done ? { kind: 'done' as const, text: PLACEMENT_NOTICES[done] } : undefined;
   if (parts.length === 1 && parts[0] === 'placements') return board(env, 200, done ? { done } : {});
+  if (parts.length === 1 && parts[0] === 'households') return { status: 200, body: await families(env, doneMessage) };
+  if (parts.length === 1 && parts[0] === 'alerts') {
+    await freshen(env);
+    const alerts = await env.session((s) => (env.ctx.accountId ? listAlerts(s, env.ctx.accountId) : Promise.resolve([])));
+    return { status: 200, body: alertsPage(env.ctx, alerts, doneMessage) };
+  }
   if (parts.length === 2 && parts[0] === 'households' && parts[1] === 'new') {
     return { status: 200, body: registerHouseholdPage(env.ctx, blankHouseholdForm(), { canGeocode: env.geocode !== undefined }) };
   }
   if (parts.length !== 2 || !isId(parts[1])) return null;
   const id = parts[1];
   // What has run out is ended before anything is shown, so no page offers a form for a hold that is over.
-  await env.expire();
+  await freshen(env);
+  if (parts[0] === 'homes') {
+    const view = await env.session((s) => getHomeView(s, id, forRef, env.matchingPolicy, env.now()));
+    if (!view) return null;
+    // Looking at a home a watch found for one of your families is reading that alert.
+    const accountId = env.ctx.accountId;
+    if (view.family && accountId) {
+      const caseId = view.family.caseId;
+      const read = await env.change((s) => markAlertsSeen(s, accountId, null, env.now(), { caseId, unitId: id }));
+      if (read > 0) env.ctx.alerts = Math.max(0, (env.ctx.alerts ?? 0) - read);
+    }
+    return { status: 200, body: homePage(env.ctx, view, doneMessage) };
+  }
   if (parts[0] === 'placements') {
     const view = await env.session((s) => getPlacementView(s, id));
     return view ? { status: 200, body: holdPage(env.ctx, view, env.now(), done ? { done } : {}) } : null;
   }
-  if (parts[0] === 'households') {
-    const view = await env.session((s) => getHouseholdView(s, id));
-    return view ? { status: 200, body: householdPage(env.ctx, view, done ? { done } : {}) } : null;
-  }
+  if (parts[0] === 'households') return familyPage(env, id, 200, done ? { done } : {});
   return null;
 }
 
@@ -103,6 +147,9 @@ export async function placementPost(env: PlacementEnv, parts: readonly string[],
         await env.expire();
         // A hold can run out between the line above and this one. Then it is ended here, under the name of whoever ran the match.
         await env.change((s) => matchAfterExpiry(s, env.matchingPolicy, env.now(), env.tools));
+        // Back to the page the match was run from: a caseworker working one family stays with it.
+        const back = form.get('back') ?? '';
+        if (MATCH_BACK.test(back)) return { redirect: `${back}${back.includes('?') ? '&' : '?'}notice=matched` };
         return { redirect: '/placements?notice=matched' };
       }
       const household = form.get('household') ?? '';
@@ -134,20 +181,44 @@ export async function placementPost(env: PlacementEnv, parts: readonly string[],
   const id = parts[1]!;
   const action = parts[2]!;
 
+  if (parts[0] === 'alerts') {
+    const accountId = env.ctx.accountId;
+    if (accountId) await env.change((s) => markAlertsSeen(s, accountId, parts[1] === 'seen-all' ? null : parts[1]!, env.now()));
+    return { redirect: '/alerts?notice=read' };
+  }
+
   if (parts[0] === 'households') {
+    const kmText = form.get('km') ?? '';
     try {
-      const done = await env.change(async (s) => {
+      const done = await env.change(async (s): Promise<PlacementNoticeKey | null> => {
         const caseId = await caseIdForRef(s, id);
         if (caseId === null) return null;
-        if (action === 'close') await closeHousehold(s, caseId, reason, env.now());
-        else await reopenHousehold(s, caseId, reason);
-        return action === 'close' ? 'household-closed' : 'household-reopened';
+        switch (action) {
+          case 'close': await closeHousehold(s, caseId, reason, env.now()); return 'household-closed';
+          case 'reopen': await reopenHousehold(s, caseId, reason); return 'household-reopened';
+          case 'assign': {
+            const to = form.get('to') ?? '';
+            if (!isId(to)) throw new PlacementRefused('Choose who to give this family to.');
+            await assignHousehold(s, caseId, to);
+            return to === env.ctx.accountId ? 'taken-on' : 'assigned';
+          }
+          case 'watch':
+            if (!env.ctx.accountId) throw new PlacementRefused('Only a signed-in caseworker can watch for homes.');
+            await startWatch(s, { caseId, km: Number(kmText), accountId: env.ctx.accountId }, env.matchingPolicy, env.now());
+            return 'watching';
+          default:
+            await stopWatch(s, caseId, 'Stopped by the caseworker.', env.now());
+            return 'watch-stopped';
+        }
       });
-      return done ? { redirect: `/households/${id}?notice=${done}` } : null;
+      if (!done) return null;
+      // Taking a family on from the list goes back to the list.
+      if (done === 'taken-on' && form.get('back') === 'list') return { redirect: '/households?notice=taken-on' };
+      return { redirect: `/households/${id}?notice=${done}` };
     } catch (error) {
       if (!(error instanceof PlacementRefused)) throw error;
-      const view = await env.session((s) => getHouseholdView(s, id));
-      return view ? { status: 409, body: householdPage(env.ctx, view, { error: error.message, reason }) } : null;
+      await freshen(env);
+      return familyPage(env, id, 409, { error: error.message, reason, km: kmText });
     }
   }
 
@@ -233,6 +304,8 @@ async function registerPost(env: PlacementEnv, form: URLSearchParams): Promise<A
         priorityTier: request.priorityTier,
         registeredAt: env.now(),
       });
+      // The caseworker who registers a family works it, unless they give it to someone else.
+      if (env.ctx.accountId) await assignHousehold(s, request.caseId, env.ctx.accountId);
       const row = await s.client.query<{ ref: string }>('SELECT ref FROM households WHERE case_id = $1', [request.caseId]);
       return row.rows[0]!.ref;
     });
