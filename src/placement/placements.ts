@@ -444,7 +444,7 @@ export async function closeHousehold(s: DisasterSession, caseId: string, reason:
   requireClock(now);
   const why = requireReason(reason);
   const household = await lockHousehold(s, caseId);
-  if (household.closedAt !== null) throw new PlacementRefused(`Household ${caseId} was already closed on ${household.closedAt.toISOString()}.`);
+  if (household.closedAt !== null) throw new PlacementRefused(`Household ${caseId} was already closed on ${household.closedAt.toISOString().slice(0, 16).replace('T', ' ')} UTC.`);
   const open = await s.client.query<{ state: PlacementState }>(`SELECT state FROM placements WHERE case_id = $1 AND state IN ('held', 'leased')`, [caseId]);
   if (open.rows[0]) {
     throw new PlacementRefused(open.rows[0].state === 'held'

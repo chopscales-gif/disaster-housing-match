@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type pg from 'pg';
 import { startAdminScreen, type AdminScreen } from '../admin/screen/server.js';
@@ -46,6 +46,8 @@ export interface DemoAppOptions {
   geocoder?: Geocoder & PlaceLookup;
   /** Copies that may be started in a day, so the free database is not filled. Default 400. */
   maxCopiesPerDay?: number;
+  /** Copies one visitor may start: in ten minutes, and in a day. Default 5 and 30. */
+  perVisitor?: { tenMinutes: number; day: number };
   /** The secret the host's scheduler sends to /cron/reset. Without it the route is closed. */
   cronSecret?: string;
   /** Clears every copy: the database made again, empty and migrated. */
@@ -65,6 +67,8 @@ const COPY = /^[a-z0-9]{10}$/;
 const KINDS = ['staff', 'owner', 'admin'] as const;
 type Kind = (typeof KINDS)[number];
 const COPY_COOKIE = 'dhm_copy';
+/** The path, under any screen of a copy, that leads back to the copy's own page. */
+const BACK_TO_COPY = '~copy';
 /** Screens kept ready per process. Past this the least recently used is dropped; it is made again on its next request. */
 const SCREENS_KEPT = 300;
 
@@ -76,12 +80,24 @@ const PEOPLE_FOR: Readonly<Record<Kind, readonly DemoPerson[]>> = {
   admin: [person('showcase-admin'), person('showcase-stranger')],
 };
 
+/**
+ * Who started a copy, for counting only: a short hash of the address the
+ * request came from (the first one Vercel's proxy names, or the connection's
+ * own on this machine). The address itself is never stored.
+ */
+function visitorOf(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
+  return createHash('sha256').update(`disaster-housing-match demo visitor: ${first || req.socket.remoteAddress || 'unknown'}`).digest('hex').slice(0, 16);
+}
+
 export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
   const origin = screenOrigin(options.publicUrl, 0);
   const secure = origin.protocol === 'https:';
   const onError = options.onError ?? ((error: unknown) => console.error(error));
   const maxPerDay = options.maxCopiesPerDay ?? 400;
-  setSiteNotice(DEMO_NOTICE);
+  // The link is a path on each screen; the screen moves it under its own path, and the request comes back here (handle).
+  setSiteNotice({ text: DEMO_NOTICE, link: { href: `/${BACK_TO_COPY}`, label: 'Back to your copy and its other screens' } });
   const screens = new Map<string, Promise<ReviewScreen | OwnerScreen | AdminScreen>>();
 
   const headers = { ...SECURITY_HEADERS, 'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'X-Robots-Tag': 'noindex, nofollow' };
@@ -132,7 +148,21 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     return made;
   }
 
-  async function startCopy(res: ServerResponse): Promise<void> {
+  async function startCopy(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    // Only from the demo's own page: a form on another site must not spend copies from its visitors' browsers.
+    const site = req.headers['sec-fetch-site'];
+    if ((req.headers.origin !== undefined && req.headers.origin !== origin.origin) || (site !== undefined && site !== 'same-origin' && site !== 'none')) {
+      return send(res, 403, page('Not started', html`<p>A copy can only be started from <a href="/">the demo's front page</a>.</p>`));
+    }
+    const visitor = visitorOf(req);
+    const recent = await options.owner.query<{ ten: number; day: number }>(
+      `SELECT count(*) FILTER (WHERE at > now() - interval '10 minutes')::int AS ten, count(*)::int AS day
+         FROM demo_copy_starts WHERE visitor = $1 AND at > now() - interval '1 day'`, [visitor]);
+    const limits = options.perVisitor ?? { tenMinutes: 5, day: 30 };
+    if ((recent.rows[0]?.ten ?? 0) >= limits.tenMinutes || (recent.rows[0]?.day ?? 0) >= limits.day) {
+      return send(res, 429, page('Slow down a little', html`<p>You have started several copies in a short time. Please use one you already have, or wait a few minutes. <a href="/">Back to the start</a>.</p>`));
+    }
+    await options.owner.query('INSERT INTO demo_copy_starts (visitor) VALUES ($1)', [visitor]);
     const today = await options.owner.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM disasters WHERE declaration_number LIKE 'DEMO-%' AND created_at > now() - interval '1 day'`);
     if ((today.rows[0]?.n ?? 0) >= maxPerDay) {
@@ -153,8 +183,14 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (get && path === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
     if (get && path === '/style.css') return send(res, 200, STYLESHEET, 'text/css; charset=utf-8');
-    if (get && path === '/') return send(res, 200, frontPage(readCookie(req.headers.cookie, COPY_COOKIE)));
-    if (req.method === 'POST' && path === '/start') return startCopy(res);
+    if (get && path === '/') {
+      const earlier = readCookie(req.headers.cookie, COPY_COOKIE);
+      // Offered only while it still exists: copies are cleared every night.
+      return send(res, 200, frontPage(earlier && COPY.test(earlier) && (await findCopy(earlier)) ? earlier : null));
+    }
+    if (req.method === 'POST' && path === '/start') return startCopy(req, res);
+    // A bookmarked or shared start address goes to the front page, where the button is.
+    if (get && path === '/start') return redirect(res, '/');
     if (get && path === '/sign-in-as') return chooser(res, url);
     if (path === '/cron/reset') {
       const secret = options.cronSecret;
@@ -171,11 +207,12 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     if (parts.length === 3) return redirect(res, `/d/${id}/`);
     const copy = await findCopy(id);
     if (!copy) {
-      return send(res, 410, page('This copy was cleared', html`<p>Copies of the demo are cleared every night, and this one has been. <a href="/">Start a new copy</a>: it takes a few seconds.</p>`));
+      return send(res, 410, page('No copy here', html`<p>There is no copy of the demo at this address. Copies are cleared every night, so it may have been one of those. <a href="/">Start a new copy</a>: it takes a few seconds.</p>`));
     }
     const kind = parts[3] ?? '';
     if (kind === '') return send(res, 200, copyPage(id));
     if (!(KINDS as readonly string[]).includes(kind)) return send(res, 404, page('Not found', html`<p>There is nothing at this address. <a href="/d/${id}/">Back to your copy</a>.</p>`));
+    if (parts[4] === BACK_TO_COPY) return redirect(res, `/d/${id}/`);
     const screen = await screenFor(id, kind as Kind, copy);
     screen.handle(req, res);
   }

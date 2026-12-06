@@ -1,15 +1,22 @@
 /**
  * The line at the top of every page a person signs in to: the staff, owner
  * and administrator screens. The hosted demo replaces it with one saying what
- * the demo is and is not (src/demo/server.ts); everything else keeps this.
+ * the demo is and is not, and a link back to the visitor's copy
+ * (src/demo/server.ts); everything else keeps this.
  */
-let notice = 'Synthetic data only.';
+export interface SiteNotice {
+  text: string;
+  /** A link after the text. `href` is a path on the screen, moved under its base path like every other link. */
+  link?: { href: string; label: string };
+}
 
-export function siteNotice(): string {
+let notice: SiteNotice = { text: 'Synthetic data only.' };
+
+export function siteNotice(): SiteNotice {
   return notice;
 }
 
-export function setSiteNotice(text: string): void {
-  if (!text.trim()) throw new Error('The notice cannot be empty.');
-  notice = text;
+export function setSiteNotice(next: SiteNotice): void {
+  if (!next.text.trim()) throw new Error('The notice cannot be empty.');
+  notice = next;
 }

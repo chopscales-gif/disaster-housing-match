@@ -35,7 +35,7 @@ beforeAll(async () => {
   server = createServer((req, res) => handler(req, res));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  app = await createDemoApp({ owner: pool, service: pool, adminService: pool, publicUrl: base, maxCopiesPerDay: 4, onError: (e) => failures.push(e) });
+  app = await createDemoApp({ owner: pool, service: pool, adminService: pool, publicUrl: base, maxCopiesPerDay: 7, perVisitor: { tenMinutes: 6, day: 100 }, onError: (e) => failures.push(e) });
   handler = (req, res) => app.handle(req, res);
 });
 
@@ -89,6 +89,9 @@ describe('the hosted demo', () => {
     expect(board).toContain(`href="${copy}staff/households/new"`);
     expect(board).toContain(DEMO_NOTICE);
     expect(board).not.toMatch(/href="\/(?!d\/)/);
+    // Every screen links back to the copy, where the other screens are.
+    expect(board).toContain(`href="${copy}staff/~copy"`);
+    expect((await browser.get(`${copy}staff/~copy`)).headers.get('location')).toBe(copy);
     expect(failures).toEqual([]);
   });
 
@@ -133,11 +136,31 @@ describe('the hosted demo', () => {
     expect((await fetch(`${base}/cron/reset`)).status).toBe(401);
   });
 
-  it('stops starting copies past the day\'s limit', async () => {
-    // Four a day are allowed here, and the tests above started four.
-    const refused = await new TestBrowser(`${base}/`).post('/start', {});
+  it('starts a copy only from its own page, never for another site', async () => {
+    const browser = new TestBrowser(`${base}/`);
+    expect((await browser.post('/start', {}, { Origin: 'https://evil.example' })).status).toBe(403);
+    expect((await browser.post('/start', {}, { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403);
+    expect((await browser.get('/start')).headers.get('location')).toBe('/');
+  });
+
+  it('lets one visitor start only so many copies in ten minutes', async () => {
+    // Six in ten minutes are allowed here; the tests above started four from this address.
+    for (let i = 0; i < 2; i += 1) expect((await new TestBrowser(`${base}/`).post('/start', {})).status).toBe(303);
+    const slowed = await new TestBrowser(`${base}/`).post('/start', {});
+    expect(slowed.status).toBe(429);
+    expect(await slowed.text()).toContain('started several copies in a short time');
+    // Another visitor is not held back by this one.
+    expect((await new TestBrowser(`${base}/`).post('/start', {}, { 'X-Forwarded-For': '203.0.113.7' })).status).toBe(303);
+  });
+
+  it('stops starting copies past the day\'s limit, for everyone', async () => {
+    // Seven a day are allowed here, and seven have been started.
+    const refused = await new TestBrowser(`${base}/`).post('/start', {}, { 'X-Forwarded-For': '203.0.113.8' });
     expect(refused.status).toBe(503);
     expect(await refused.text()).toContain('please come back tomorrow');
-    expect((await pool.query("SELECT count(*)::int AS n FROM disasters WHERE declaration_number LIKE 'DEMO-%'")).rows[0].n).toBe(4);
+    expect((await pool.query("SELECT count(*)::int AS n FROM disasters WHERE declaration_number LIKE 'DEMO-%'")).rows[0].n).toBe(7);
+    // What is kept about who started them is a short hash, never the address.
+    const visitors = (await pool.query('SELECT DISTINCT visitor FROM demo_copy_starts')).rows.map((r) => r.visitor as string);
+    expect(visitors.every((v) => /^[0-9a-f]{16}$/.test(v))).toBe(true);
   });
 });

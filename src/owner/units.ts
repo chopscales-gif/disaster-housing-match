@@ -172,13 +172,19 @@ const send = (s: DisasterSession, c: OwnerScreenContext, payload: unknown, now: 
 
 export type FormOutcome = { ok: true; submissionId: string; result: IntakeResult } | { ok: false; errors: FormErrors };
 
-/** A new unit. The screen gives it its submission id. */
-export async function offerUnit(s: DisasterSession, c: OwnerScreenContext, values: OwnerFormValues, now: Date): Promise<FormOutcome> {
-  const submissionId = randomUUID();
+/**
+ * A new unit. The screen gives it its submission id: the id its form carried,
+ * so that the same form sent twice (a double click) makes one unit and the
+ * second send is answered with the first.
+ */
+export async function offerUnit(s: DisasterSession, c: OwnerScreenContext, values: OwnerFormValues, now: Date, submissionId: string = randomUUID()): Promise<FormOutcome> {
   const made = submissionFrom(values, submissionId);
   if (!made.ok) return made;
   // One account at a time, so two offers sent together cannot both pass the count.
   await s.client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`dlth:owner-offers:${c.account.id}`]);
+  if ((await rows(s, c.sourceId, c.account.id, submissionId)).length > 0) {
+    return { ok: true, submissionId, result: { rawRecordId: '', outcome: 'duplicate', unitId: null, detail: 'This form was already sent; its unit was not made twice.' } };
+  }
   const open = (await listOwnerUnits(s, c, now)).filter((u) => u.status !== 'withdrawn').length;
   if (open >= (await unitLimit(s, c))) {
     throw new OwnerRefused(`You already offer ${open} units, the most one account can offer here. Withdraw one you no longer offer, or ask FEMA about offering more. Nothing was sent.`);

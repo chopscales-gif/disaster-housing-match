@@ -284,6 +284,19 @@ describe('offering a unit', () => {
     expect((await pool.query('SELECT status FROM units WHERE id = $1', [unitId])).rows[0].status).toBe('leased');
   });
 
+  it('makes one unit when the same offer form is sent twice, as a double click does', async () => {
+    const page = await (await owner.get('/units/new')).text();
+    const offer = /name="offer" value="([0-9a-f-]{36})"/.exec(page)![1]!;
+    const csrf = /name="csrf" value="([^"]+)"/.exec(page)![1]!;
+    const fields = { ...unitForm(csrf, { line1: '32 Synthetic Lane' }), offer };
+    const first = await owner.post('/units', fields);
+    const second = await owner.post('/units', fields);
+    expect(first.headers.get('location')).toBe(`/units/${offer}?notice=offered`);
+    expect(second.headers.get('location')).toBe(`/units/${offer}?notice=offered`);
+    expect((await pool.query('SELECT count(*)::int AS n FROM unit_sources WHERE source_ref = $1', [offer])).rows[0].n).toBe(1);
+    expect((await pool.query("SELECT count(*)::int AS n FROM raw_records WHERE source_ref = $1", [offer])).rows[0].n).toBe(1);
+  });
+
   it('fills the change form with what the owner sent, and never ticks the statement for them', async () => {
     const { submissionId } = await offer(owner, { line1: '18 Synthetic Lane', bathrooms: '2.5' });
     const page = await (await owner.get(`/units/${submissionId}/change`)).text();

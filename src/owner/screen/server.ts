@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type pg from 'pg';
@@ -348,7 +349,7 @@ export async function startOwnerScreen(options: OwnerScreenOptions): Promise<Own
         res.writeHead(200, { ...headers(), 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="units-template.csv"', 'Content-Length': Buffer.byteLength(body) });
         return void res.end(body);
       }
-      if (parts.length === 2 && parts[0] === 'units' && parts[1] === 'new') return send(res, 200, ownerFormPage(ctx, { kind: 'new' }, EMPTY_FORM));
+      if (parts.length === 2 && parts[0] === 'units' && parts[1] === 'new') return send(res, 200, ownerFormPage(ctx, { kind: 'new', offerId: randomUUID() }, EMPTY_FORM));
       if (ref !== null && (parts.length === 2 || (parts.length === 3 && parts[2] === 'change'))) {
         const found = await session((s) => getOwnerUnit(s, unitsCtx, ref!, clock()));
         if (!found) return notFound();
@@ -396,8 +397,11 @@ export async function startOwnerScreen(options: OwnerScreenOptions): Promise<Own
       }
       if (offering) {
         const values = readOwnerForm(form);
-        const outcome = await change((s) => offerUnit(s, unitsCtx, values, clock()));
-        if (!outcome.ok) return send(res, 422, ownerFormPage(ctx, { kind: 'new' }, { ...values, attest: false }, outcome.errors));
+        // The form's own id, so the same form sent twice (a double click) makes one unit. A form without one gets a new id.
+        const offered = form.get('offer') ?? '';
+        const offerId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(offered) ? offered : randomUUID();
+        const outcome = await change((s) => offerUnit(s, unitsCtx, values, clock(), offerId));
+        if (!outcome.ok) return send(res, 422, ownerFormPage(ctx, { kind: 'new', offerId }, { ...values, attest: false }, outcome.errors));
         return redirect(res, `/units/${encodeURIComponent(outcome.submissionId)}?notice=${noticeFor(outcome.result, 'offer')}`);
       }
       if (unitAction === 'change') {

@@ -73,7 +73,7 @@ function frame(title: string, top: Safe, body: Safe, message?: Message): string 
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">${siteNotice()}</p>
+<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
 <div class="top">
 <p class="title">Offer housing to FEMA</p>
 ${top}
@@ -261,7 +261,8 @@ const ORDER: readonly (keyof FormErrors)[] = [
   'yearBuilt', 'parking', 'floor', 'utilities', 'pets', 'contactName', 'email', 'phone', 'channel', 'attest',
 ];
 
-export function ownerFormPage(ctx: OwnerPageContext, mode: { kind: 'new' } | { kind: 'change'; submissionId: string; address: string | null }, values: OwnerFormValues, errors: FormErrors = {}): string {
+/** `offerId` names the unit a new-unit form will make, so the same form sent twice makes one unit (src/owner/units.ts, offerUnit). */
+export function ownerFormPage(ctx: OwnerPageContext, mode: { kind: 'new'; offerId: string } | { kind: 'change'; submissionId: string; address: string | null }, values: OwnerFormValues, errors: FormErrors = {}): string {
   const listed = ORDER.filter((f) => errors[f]);
   const summary = listed.length
     ? html`<div class="alert error-summary" role="alert" tabindex="-1">
@@ -287,6 +288,7 @@ ${summary}
 <p>Fields marked optional can be left empty. Everything else is needed before FEMA can offer the unit.</p>
 <form class="owner" method="post" action="${action}" novalidate>
 <input type="hidden" name="csrf" value="${ctx.csrfToken}">
+${mode.kind === 'new' ? html`<input type="hidden" name="offer" value="${mode.offerId}">` : ''}
 
 <h2>Where it is</h2>
 ${textField(values, errors, 'line1', 'Street address', { required: true, autocomplete: 'address-line1', size: 'long' })}
@@ -400,7 +402,7 @@ const SHEET_OUTCOME_TEXT: Readonly<Record<SheetResult['outcome'], string>> = {
 export function uploadResultPage(ctx: OwnerPageContext, fileName: string, results: readonly SheetResult[], problems: readonly SheetProblem[]): string {
   const sent = results.filter((r) => r.outcome !== 'over_limit' && r.outcome !== 'withdrawn_before').length;
   const body = html`
-<p>${sent} of ${results.length + problems.length} rows were sent.${problems.length ? html` ${problems.length} had problems and were not sent: fix them and send the file again. Rows already received are not received twice.` : ''}</p>
+<p>${sent} of ${results.length + problems.length} rows were sent.${problems.length ? html` ${problems.length} ${problems.length === 1 ? 'row had a problem and was' : 'rows had problems and were'} not sent: fix ${problems.length === 1 ? 'it' : 'them'} and send the file again. Rows already received are not received twice.` : ''}</p>
 ${problems.length ? html`<h2 id="problems">Rows not sent</h2>
 <div class="scroll" role="region" aria-labelledby="problems" tabindex="0"><table aria-labelledby="problems">
 <thead><tr><th scope="col">Line</th><th scope="col">Your identifier</th><th scope="col">What is wrong</th></tr></thead>

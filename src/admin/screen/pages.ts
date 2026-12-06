@@ -44,7 +44,7 @@ function frame(title: string, top: Safe, body: Safe, message?: Message): string 
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<p class="notice">${siteNotice()}</p>
+<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
 <div class="top">
 <p class="title">Staff access</p>
 ${top}

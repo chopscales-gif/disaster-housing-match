@@ -45,8 +45,8 @@ export const COLUMNS: readonly { name: string; required: boolean; help: string }
   { name: 'pets_accepted', required: false, help: 'Separated by semicolons: dogs;cats;other' },
   ...ACCESSIBILITY_FEATURES.map((f) => ({ name: `access_${f}`, required: false, help: 'yes, no, or empty if not sure' })),
   { name: 'contact_name', required: true, help: 'The name FEMA should ask for' },
-  { name: 'contact_email', required: false, help: '' },
-  { name: 'contact_phone', required: false, help: '' },
+  { name: 'contact_email', required: false, help: 'Needed when ask_by is email' },
+  { name: 'contact_phone', required: false, help: 'Needed when ask_by is text' },
   { name: 'ask_by', required: true, help: 'email or text' },
   { name: 'empty_now', required: false, help: 'yes if it could be moved into today' },
 ];
