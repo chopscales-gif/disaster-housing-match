@@ -128,6 +128,9 @@ th { text-align: left; padding: 0.625rem 1rem 0.625rem 0; border-bottom: 1px sol
 td { padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child > td { border-bottom: 0; }
 th:last-child, td:last-child { padding-right: 0; }
+/* A row's own heading reads like its cells: at the top, wrapping. */
+tbody th { vertical-align: top; white-space: normal; font-size: inherit; font-weight: 600; color: var(--text); min-width: 12rem; padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--line); }
+tr:last-child > th { border-bottom: 0; }
 td ul { margin: 0; padding-left: 1.1rem; }
 td ul li + li { margin-top: 0.25rem; }
 caption { text-align: left; font-weight: 600; padding: 0.5rem 0; }
@@ -188,14 +191,14 @@ form.inline button { margin-top: 0; padding: 0.375rem 0.875rem; }
 .gallery img { width: 100%; height: auto; object-fit: cover; border-radius: 14px; background: var(--raise); }
 .gallery a { display: block; border-radius: 14px; }
 .gallery a:hover img { filter: brightness(1.05); }
-.gallery .lead img { aspect-ratio: 4 / 3; height: 100%; }
-.gallery .lead { aspect-ratio: 4 / 3; }
+.gallery .lead { aspect-ratio: 4 / 3; min-width: 0; }
+.gallery .lead img { width: 100%; height: 100%; }
 .gallery .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .gallery .more img { aspect-ratio: 4 / 3; border-radius: 10px; }
 .gallery .more a { border-radius: 10px; }
 .gallery > .hint { grid-column: 1 / -1; margin: 0; }
 /* Wide: the lead beside a column of three. 3:1 makes the column about as tall as the lead; the lead fills what is left. */
-@media (min-width: 48rem) { .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .gallery .lead { height: 100%; } .gallery .more { grid-template-columns: minmax(0, 1fr); align-content: start; } }
+@media (min-width: 48rem) { .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .gallery .more { grid-template-columns: minmax(0, 1fr); align-content: start; } }
 .thumb { display: block; width: 6rem; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--raise); }
 .thumb-none { display: block; background: var(--raise) linear-gradient(135deg, var(--tint), var(--raise)); }
 .home { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 0.875rem; align-items: start; }

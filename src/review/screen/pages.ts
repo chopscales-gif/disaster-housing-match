@@ -321,7 +321,7 @@ function candidatesSection(ctx: PageContext, record: RecordView, state: FormStat
   if (candidates.length === 0) return '';
   const joinable = candidates.filter((c) => c.joinBlocked === null);
   return html`<h3 id="candidates">Units this record may be</h3>
-<p class="hint">Intake did not register this record as a new unit, because it may be ${candidates.length === 1 ? 'the unit below, which is already held' : 'one of the units below, which are already held'}. Compare them, then say whether it is the same unit or a different one. "Differs" marks a fact intake would not join on by itself. A difference in rent alone never stops a join.</p>
+<p class="hint">Intake did not register this record as a new unit, because it may be ${candidates.length === 1 ? 'the unit below, which is already registered' : 'one of the units below, which are already registered'}. Compare them, then say whether it is the same unit or a different one. "Differs" marks a fact intake would not join on by itself. A difference in rent alone never stops a join.</p>
 <div class="scroll" role="region" aria-labelledby="candidates" tabindex="0"><table aria-labelledby="candidates">
 <thead><tr><th scope="col">Unit</th><th scope="col">Why it may be this record</th><th scope="col">${CHECK_LABELS.location}</th><th scope="col">${CHECK_LABELS.bedrooms}</th><th scope="col">${CHECK_LABELS.bathrooms}</th><th scope="col">${CHECK_LABELS.livingArea}</th><th scope="col">Monthly rent</th><th scope="col">If the record is joined to it</th></tr></thead>
 <tbody>

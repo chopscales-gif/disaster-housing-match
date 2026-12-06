@@ -618,7 +618,7 @@ describe('pages', () => {
       candidate({ held: { bedrooms: 3, bathrooms: null, monthlyRentCents: 150_000 }, meters: 400, changes: ['monthly rent from $1,500.00 to $1,000.00'] }),
     ] }));
     expect(page).toContain('<h3 id="candidates">Units this record may be</h3>');
-    expect(page).toContain('it may be the unit below, which is already held');
+    expect(page).toContain('it may be the unit below, which is already registered');
     expect(page).toContain(`<th scope="row"><a href="/units/${OTHER}">500 Elm Ave Apt 2</a> (22222222, available)</th>`);
     expect(page).toContain('<td>One of its sources gives exactly this address.</td>');
     expect(page).toContain('<td>400 m apart (differs)</td>');
@@ -663,7 +663,7 @@ describe('pages', () => {
   it('makes the reviewer choose among several units, and names every one in the other answer', () => {
     const third = '33333333-3333-4333-8333-333333333333';
     const page = recordPage(ctx, record({ candidates: [candidate(), candidate({ unitId: third, addressText: '500 Elm Ave' })] }));
-    expect(page).toContain('one of the units below, which are already held');
+    expect(page).toContain('one of the units below, which are already registered');
     expect(page).toContain(`name="unit" value="${OTHER}" required> `);
     expect(page).toContain(`name="unit" value="${third}" required> `);
     expect(page).not.toContain('required checked');
