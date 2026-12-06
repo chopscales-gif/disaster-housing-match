@@ -6,6 +6,7 @@ import { ingestRecord } from '../intake/pipeline.js';
 import { createFmrArea } from '../intake/store.js';
 import { matchAfterExpiry } from '../placement/match.js';
 import { createDataSource, createDisaster, registerHousehold, withDisaster, type Box } from '../registry/repository.js';
+import { setNames } from '../ui/photos.js';
 
 /**
  * The made-up disaster the showcase (scripts/showcase/start.ts) and the hosted
@@ -121,6 +122,8 @@ export async function seedDisaster(owner: pg.Pool, options: SeedOptions): Promis
       accessibilityAnswers: h.access ?? {}, utilitiesIncluded: h.utilities ?? null,
       contact: { displayName: PEOPLE[h.owner]!.name, email: PEOPLE[h.owner]!.email, phone: null, preferredChannel: 'email' },
       vacantNow: true, bathrooms: h.bedrooms > 2 ? 2 : 1, availableFrom: new Date(now - 86_400_000).toISOString().slice(0, 10),
+      // The home's own stock photographs (public/assets/photos), kept with it as an owner's chosen photographs are.
+      photos: setNames(h.id),
     };
     await withDisaster(owner, disasterId, 'demo setup', (s) =>
       ingestRecord(s, ownerSourceId, landlordEntryAdapter, payload, new Date(now - (HOMES.length - i) * 60_000), { enteredBy: account(h.owner) }));
@@ -130,6 +133,8 @@ export async function seedDisaster(owner: pg.Pool, options: SeedOptions): Promis
     submissionId: 'OM-4', address: { line1: '1021 Specimen Ave', unit: null, city: 'Salt Lake City', state: 'UT', postalCode: '84105' },
     location: { lat: 40.7310, lon: -111.8591 }, bedrooms: 2, monthlyRentDollars: 1600, petsAllowed: [], propertyUse: 'vacation_rental', accessibilityAnswers: {},
     contact: { displayName: PEOPLE[4].name, email: PEOPLE[4].email, phone: null, preferredChannel: 'email' }, vacantNow: true,
+    // The same rooms, photographed once.
+    photos: setNames('PM-3'),
   }, new Date(now - 30_000), { enteredBy: account(4) }));
 
   await withDisaster(owner, disasterId, 'Casey Caseworker (demo setup)', async (s) => {

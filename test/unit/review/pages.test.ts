@@ -285,7 +285,7 @@ describe('pages', () => {
 
   it('says who is signed in and offers a way out that carries the form token', () => {
     const page = queuePage(ctx, { total: 0, records: [] }, { total: 0, units: [] }, { total: 0, units: [] });
-    expect(page).toMatch(/Signed in as Reviewer &lt;script&gt;.*recorded under your name/s);
+    expect(page).toMatch(/<b>Reviewer &lt;script&gt;[^<]*<\/b>.*recorded under your name/s);
     expect(page).toMatch(/<form class="signout" method="post" action="\/sign-out">[\s\S]*name="csrf" value="token-abc"[\s\S]*Sign out<\/button>/);
   });
 

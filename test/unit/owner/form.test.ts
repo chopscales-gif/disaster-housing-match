@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { landlordEntryAdapter } from '../../../src/intake/adapters/landlord-entry.js';
-import { ATTESTATION, EMPTY_FORM, readOwnerForm, submissionFrom, valuesFromSubmission, type OwnerFormValues } from '../../../src/owner/form.js';
+import { ATTESTATION, EMPTY_FORM, MAX_PHOTOS, readOwnerForm, submissionFrom, valuesFromSubmission, type OwnerFormValues } from '../../../src/owner/form.js';
+import { setNames } from '../../../src/ui/photos.js';
 
 const FILLED: OwnerFormValues = {
   ...EMPTY_FORM,
@@ -94,5 +95,32 @@ describe('filling the form from a record sent before', () => {
   it('gives nothing for a record this form could not have made', () => {
     expect(valuesFromSubmission({ submissionId: 'x', withdraw: true })).toBeNull();
     expect(valuesFromSubmission(null)).toBeNull();
+  });
+});
+
+describe('the photographs an owner chooses', () => {
+  const gallery = setNames('gallery');
+
+  it('keeps the chosen gallery photographs with the record, in order, and gives them back for a change', () => {
+    const chosen = [gallery[2]!, gallery[0]!];
+    const values = readOwnerForm(new URLSearchParams([['photos', chosen[0]!], ['photos', chosen[1]!], ['photos', chosen[0]!]]));
+    expect(values.photos).toEqual(chosen);
+    const made = submissionFrom({ ...FILLED, photos: values.photos }, 'sub-photos');
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    expect(made.payload['photos']).toEqual(chosen);
+    expect(valuesFromSubmission(made.payload)?.photos).toEqual(chosen);
+  });
+
+  it('sends no photographs field when none are chosen', () => {
+    const made = submissionFrom(FILLED, 'sub-none');
+    expect(made.ok && 'photos' in made.payload).toBe(false);
+  });
+
+  it('refuses a name that is not a photograph shown, and more than six', () => {
+    const strange = submissionFrom({ ...FILLED, photos: ['../../etc/passwd'] }, 'sub-x');
+    expect(strange.ok ? null : strange.errors.photos).toBe('Choose photographs from the ones shown.');
+    const many = submissionFrom({ ...FILLED, photos: gallery.slice(0, MAX_PHOTOS + 1) }, 'sub-y');
+    expect(many.ok ? null : many.errors.photos).toBe(`Choose at most ${MAX_PHOTOS} photographs.`);
   });
 });

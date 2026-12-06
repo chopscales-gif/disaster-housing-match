@@ -1,5 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import { isLoopback } from './identity-provider.js';
 
 /**
@@ -47,9 +49,53 @@ export function checkBasePath(basePath: string | undefined): string {
   return basePath;
 }
 
-/** The page with every link, form and source that names a path on this screen moved under the base path. */
+/**
+ * The page with every link, form and source that names a path on this screen
+ * moved under the base path. The shared files under /assets/ are not the
+ * screen's and stay where they are.
+ */
 export function underBase(html: string, basePath: string): string {
-  return basePath ? html.replace(/\b(href|action|src)="\/(?!\/)/g, `$1="${basePath}/`) : html;
+  return basePath ? html.replace(/\b(href|action|src|data-src)="\/(?!\/|assets\/)/g, `$1="${basePath}/`) : html;
+}
+
+/** The files every screen's pages load in the browser: fonts, the map and its library, home photos (public/assets). */
+const ASSETS = path.resolve(import.meta.dirname, '../../public/assets');
+const ASSET_TYPES: Readonly<Record<string, string>> = {
+  '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.mvt': 'application/vnd.mapbox-vector-tile', '.pbf': 'application/x-protobuf', '.txt': 'text/plain; charset=utf-8',
+};
+
+/**
+ * Answers a GET for /assets/... from public/assets, or says it is not one.
+ * Only plain names under that folder, of the types above; never a path that
+ * climbs out. On the hosted demo the host serves these itself, before any
+ * screen is asked.
+ */
+export async function serveAsset(pathname: string, res: ServerResponse, headers: Record<string, string>): Promise<boolean> {
+  if (!pathname.startsWith('/assets/')) return false;
+  let rel: string;
+  try {
+    rel = decodeURIComponent(pathname.slice('/assets/'.length));
+  } catch {
+    rel = '';
+  }
+  const type = ASSET_TYPES[path.extname(rel)];
+  // Checked after decoding, so an encoded ".." cannot climb out either.
+  if (!type || !/^[A-Za-z0-9 ._@/-]+$/.test(rel) || rel.split('/').some((p) => p === '..' || p === '' || p.startsWith('.'))) {
+    res.writeHead(404, { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found.\n');
+    return true;
+  }
+  try {
+    const body = await readFile(path.join(ASSETS, rel));
+    res.writeHead(200, { ...headers, 'Content-Type': type, 'Content-Length': body.length, 'Cache-Control': 'public, max-age=86400' });
+    res.end(body);
+  } catch {
+    res.writeHead(404, { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found.\n');
+  }
+  return true;
 }
 
 /** A redirect to a path on this screen, moved under the base path. An address on another site is left as it is. */
@@ -67,6 +113,20 @@ export function pathWithoutBase(requestUrl: string, basePath: string): string | 
   if (!requestUrl.startsWith(`${basePath}/`) && !requestUrl.startsWith(`${basePath}?`)) return null;
   const rest = requestUrl.slice(basePath.length);
   return rest.startsWith('?') ? `/${rest}` : rest;
+}
+
+/**
+ * What a screen's pages may load: their own stylesheet, fonts, images and
+ * scripts (the map and its library, public/assets), map tiles fetched from the
+ * site itself, and the map's worker. Nothing from another site, nothing
+ * inline. `signOutOrigin` is where a sign-out form may send the person.
+ */
+export function screenPolicy(signOutOrigin: string | null): string {
+  return [
+    "default-src 'none'", "style-src 'self'", "script-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
+    "connect-src 'self'", "worker-src 'self' blob:", `form-action 'self'${signOutOrigin ? ` ${signOutOrigin}` : ''}`,
+    "base-uri 'none'", "frame-ancestors 'none'",
+  ].join('; ');
 }
 
 /** Why a form submission is not trusted, or null if it is. */

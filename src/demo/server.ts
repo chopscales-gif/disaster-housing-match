@@ -4,11 +4,12 @@ import type pg from 'pg';
 import { startAdminScreen, type AdminScreen } from '../admin/screen/server.js';
 import { readCookie } from '../auth/cookies.js';
 import { setSiteNotice } from '../auth/notice.js';
-import { SECURITY_HEADERS, screenOrigin } from '../auth/web.js';
+import { SECURITY_HEADERS, screenOrigin, screenPolicy, serveAsset } from '../auth/web.js';
 import { DEFAULT_POLICY } from '../domain/policy.js';
 import type { Geocoder, PlaceLookup } from '../intake/geocoding/geocoder.js';
 import { startOwnerScreen, type OwnerScreen } from '../owner/screen/server.js';
 import { html, type Safe } from '../review/screen/html.js';
+import { shell } from '../ui/shell.js';
 import { startReviewScreen, type ReviewScreen } from '../review/screen/server.js';
 import { STYLESHEET } from '../review/screen/style.js';
 import { DEMO_ISSUER, demoIdentityProvider, type DemoPerson } from './identity.js';
@@ -62,7 +63,20 @@ export interface DemoApp {
   close(): Promise<void>;
 }
 
-export const DEMO_NOTICE = 'Demo by Hayden Huelskamp. Not FEMA, and not affiliated with FEMA. Every person, home and household here is made up.';
+/** The fictional program the demo is dressed as. Not FEMA: modelled on its Direct Lease program, and saying so everywhere. */
+export const PROGRAM = 'Wasatch Emergency Housing';
+export const DEMO_NOTICE = `Demonstration by Hayden Huelskamp. ${PROGRAM} is fictional and not affiliated with FEMA; every person, home and household is made up.`;
+
+/** The seats a visitor switches between: one click signs them in as that person on that screen. */
+const SEATS = [
+  { key: 'caseworker', label: 'Caseworker', kind: 'staff', subject: 'showcase-caseworker' },
+  { key: 'reviewer', label: 'Reviewer', kind: 'staff', subject: 'showcase-reviewer' },
+  { key: 'owner', label: 'Owner', kind: 'owner', subject: 'showcase-owner-1' },
+  { key: 'manager', label: 'Property manager', kind: 'owner', subject: 'showcase-manager' },
+  { key: 'administrator', label: 'Administrator', kind: 'admin', subject: 'showcase-admin' },
+] as const;
+/** The seat being taken, carried from the seat's link to the sign-in it starts (a minute at most). */
+const SEAT_COOKIE = 'dhm_seat';
 const COPY = /^[a-z0-9]{10}$/;
 const KINDS = ['staff', 'owner', 'admin'] as const;
 type Kind = (typeof KINDS)[number];
@@ -97,10 +111,18 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
   const onError = options.onError ?? ((error: unknown) => console.error(error));
   const maxPerDay = options.maxCopiesPerDay ?? 400;
   // The link is a path on each screen; the screen moves it under its own path, and the request comes back here (handle).
-  setSiteNotice({ text: DEMO_NOTICE, link: { href: `/${BACK_TO_COPY}`, label: 'Back to your copy and its other screens' } });
+  setSiteNotice({
+    text: DEMO_NOTICE, brand: PROGRAM,
+    link: { href: `/${BACK_TO_COPY}`, label: 'Your copy' },
+    seats: SEATS.map((seat) => ({ label: seat.label, person: person(seat.subject).name, subject: seat.subject, href: `/~seat/${seat.key}` })),
+    footer: [
+      `${PROGRAM} is a fictional program, modelled on FEMA's Direct Lease temporary housing and not affiliated with FEMA or any government. Every person, home, address and household is made up, and nothing you do here reaches anyone.`,
+      'Photographs of homes are stock images under the Unsplash Licence. No home in this demo is the one pictured.',
+    ],
+  });
   const screens = new Map<string, Promise<ReviewScreen | OwnerScreen | AdminScreen>>();
 
-  const headers = { ...SECURITY_HEADERS, 'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'X-Robots-Tag': 'noindex, nofollow' };
+  const headers = { ...SECURITY_HEADERS, 'Content-Security-Policy': screenPolicy(null), 'X-Robots-Tag': 'noindex, nofollow' };
   const send = (res: ServerResponse, status: number, body: string, type = 'text/html; charset=utf-8') => {
     res.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
@@ -181,6 +203,8 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     const get = req.method === 'GET' || req.method === 'HEAD';
     // Every answer, the screens' too, keeps search engines out.
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    // On Vercel the host serves these before anything is asked; on this machine they are answered here.
+    if (get && (await serveAsset(path, res, headers))) return;
     if (get && path === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
     if (get && path === '/style.css') return send(res, 200, STYLESHEET, 'text/css; charset=utf-8');
     if (get && path === '/') {
@@ -191,7 +215,7 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     if (req.method === 'POST' && path === '/start') return startCopy(req, res);
     // A bookmarked or shared start address goes to the front page, where the button is.
     if (get && path === '/start') return redirect(res, '/');
-    if (get && path === '/sign-in-as') return chooser(res, url);
+    if (get && path === '/sign-in-as') return chooser(req, res, url);
     if (path === '/cron/reset') {
       const secret = options.cronSecret;
       if (!secret || !options.resetDatabase || req.headers.authorization !== `Bearer ${secret}`) return send(res, 401, 'Not allowed.\n', 'text/plain; charset=utf-8');
@@ -211,14 +235,24 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
     }
     const kind = parts[3] ?? '';
     if (kind === '') return send(res, 200, copyPage(id));
+    if (kind === 'seat') return takeSeat(res, id, parts[4] ?? '');
     if (!(KINDS as readonly string[]).includes(kind)) return send(res, 404, page('Not found', html`<p>There is nothing at this address. <a href="/d/${id}/">Back to your copy</a>.</p>`));
     if (parts[4] === BACK_TO_COPY) return redirect(res, `/d/${id}/`);
+    if (parts[4] === '~seat') return takeSeat(res, id, parts[5] ?? '');
     const screen = await screenFor(id, kind as Kind, copy);
     screen.handle(req, res);
   }
 
+  /** Sits the visitor in a seat: starts the sign-in on that seat's screen, and the chooser picks its person straight away. */
+  function takeSeat(res: ServerResponse, id: string, key: string): void {
+    const seat = SEATS.find((s) => s.key === key);
+    if (!seat) return send(res, 404, page('Not found', html`<p>There is no such seat. <a href="/d/${id}/">Back to your copy</a>.</p>`));
+    const cookie = [`${SEAT_COOKIE}=${seat.subject}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=60', ...(secure ? ['Secure'] : [])].join('; ');
+    return redirect(res, `/d/${id}/${seat.kind}/sign-in/start`, { 'Set-Cookie': cookie });
+  }
+
   /** The no-password sign-in: the people this screen offers, each a link back to the screen with the sign-in's state. */
-  function chooser(res: ServerResponse, url: URL): void {
+  function chooser(req: IncomingMessage, res: ServerResponse, url: URL): void {
     const back = url.searchParams.get('return') ?? '';
     const state = url.searchParams.get('state') ?? '';
     let target: URL;
@@ -239,6 +273,9 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
       to.searchParams.set('person', p.subject);
       return to.pathname + to.search;
     };
+    // Arriving from a seat: that seat's person, with no page to choose on. The seat is spent.
+    const seated = PEOPLE_FOR[kind].find((p) => p.subject === readCookie(req.headers.cookie, SEAT_COOKIE));
+    if (seated) return redirect(res, link(seated), { 'Set-Cookie': `${SEAT_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}` });
     return send(res, 200, page('Choose who you are', html`
 <p>This demo asks for no password. Choose a made-up person to sign in as; you can sign out and choose another at any time.</p>
 <ul class="people">${PEOPLE_FOR[kind].map((p) => html`<li><a class="action" href="${link(p)}">${p.name}</a> <span class="hint">${p.role}</span></li>`)}</ul>
@@ -246,31 +283,42 @@ export async function createDemoApp(options: DemoAppOptions): Promise<DemoApp> {
   }
 
   function frontPage(existing: string | null): string {
-    const resume = existing && COPY.test(existing) ? html`<p><a href="/d/${existing}/">Go back to the copy you started</a>, or start a new one.</p>` : '';
-    return page('Disaster housing match: live demo', html`
-<p>A working system for finding temporary homes for households displaced by a disaster, modelled on FEMA's Direct Lease program. Owners offer homes; the system checks each one; reviewers decide what it cannot; caseworkers register displaced households and the system proposes a home for each. A person makes every decision that matters.</p>
-<div class="info"><p>This is a portfolio demo. It is not FEMA and not affiliated with FEMA. Every person, home, address and household in it is made up, and nothing you do here reaches anyone.</p></div>
-<p>Each visitor gets a copy of a made-up flood in Salt Lake City of their own: ten homes on offer, six displaced households, and a match already run. You can use every screen and change anything; nobody else sees your copy, and every copy is cleared overnight.</p>
-${resume}
-<form method="post" action="/start"><button type="submit">Start your own copy</button></form>
-${options.codeUrl ? html`<p><a href="${options.codeUrl}">The code</a> and <a href="${options.codeUrl}/blob/main/docs/walkthrough/README.md">a walkthrough with screenshots</a>.</p>` : ''}`);
+    return page('Live demo', html`
+<section class="hero">
+<div>
+<h1>Find a home for every family the flood displaced</h1>
+<p class="lede">${PROGRAM} is a working system for temporary housing after a disaster. Owners offer homes, every offer is checked against the map and the rent limits, and caseworkers are proposed the right home for each household, with a person making every decision.</p>
+<p>Start your own copy of a made-up flood in Salt Lake City: ten homes on offer, six displaced households and a match already run. Take any seat, change anything; nobody else sees your copy, and every copy is cleared overnight.</p>
+<form method="post" action="/start"><button class="primary" type="submit">Start your own copy</button></form>
+${existing ? html`<p class="hint"><a href="/d/${existing}/">Go back to the copy you started</a></p>` : ''}
+</div>
+<img src="/assets/photos/gallery-01.jpg" alt="A furnished living room in a rental home">
+</section>
+<h2>What you can do in it</h2>
+<ol class="steps">
+<li>As a caseworker, hold the home proposed for a wheelchair user and see what must be inspected before anyone moves in.</li>
+<li>Register a household of your own, and watch a slip such as a missing minus sign get caught before anyone is matched to a home in the wrong country.</li>
+<li>As a reviewer, decide whether two spellings of one address are the same home; as an owner, offer a home and pick its photos.</li>
+</ol>
+${options.codeUrl ? html`<p class="hint">Modelled on FEMA's Direct Lease program and not affiliated with FEMA. <a href="${options.codeUrl}">The code</a> and <a href="${options.codeUrl}/blob/main/docs/walkthrough/README.md">a walkthrough</a> are public.</p>` : ''}`, true);
   }
 
   function copyPage(id: string): string {
-    const screen = (kind: Kind, title: string, what: string) => html`<li><a class="action" href="/d/${id}/${kind}/">${title}</a>
-<p class="hint">${what} Sign in as: ${PEOPLE_FOR[kind].filter((p) => p.subject !== 'showcase-stranger').map((p) => p.name).join(', ')}.</p></li>`;
-    return page('Your copy of the demo', html`
-<p>Three screens, each for different people. Open one, choose who you are, and use it as they would.</p>
+    const seat = (key: string, title: string, who: string, what: string) => html`<li><a href="/d/${id}/seat/${key}"><b>${title}</b><span>${what}</span><span class="as">As ${who}</span></a></li>`;
+    return page('Your copy of the flood', html`
+<p class="lede">Choose a seat to work in. Each opens the screen that person uses, signed in as them; switch seats at any time from the bar at the top.</p>
 <ul class="screens">
-${screen('staff', 'Staff screen', 'Caseworkers register households, run the match, hold homes and record leases. Reviewers decide what intake could not.')}
-${screen('owner', 'Owner screen', 'Owners and property managers offer homes, change them, confirm they are still available or withdraw them.')}
-${screen('admin', 'Administrator screen', 'Gives and takes away the reviewer and caseworker roles.')}
+${seat('caseworker', 'Caseworker', 'Casey Caseworker', 'Register households, run the match, hold homes, record leases.')}
+${seat('reviewer', 'Reviewer', 'Riley Reviewer', 'Decide what intake could not: a home offered twice, an address the map cannot place.')}
+${seat('owner', 'Owner', 'Olivia Owner', 'See your homes, offer another with its photos, change one or withdraw it.')}
+${seat('manager', 'Property manager', 'Pat Property Manager', 'Many homes at once: send a spreadsheet of units.')}
+${seat('administrator', 'Administrator', 'Avery Administrator', 'Give and take away the reviewer and caseworker roles.')}
 </ul>
 <h2>Try this first</h2>
-<ol>
-<li>On the staff screen, sign in as Casey Caseworker. Hold the home proposed for SYN-2026-000102, a wheelchair user, and see what must be checked before it is used.</li>
+<ol class="steps">
+<li>As the caseworker, hold the home proposed for SYN-2026-000102, a wheelchair user, and see what must be checked before it is used.</li>
 <li>Register a household of your own. Leave the minus sign off a longitude and see it caught before anyone is matched to a home 900 km away.</li>
-<li>Sign out, sign in as Riley Reviewer, and decide whether 1021 Specimen Ave and 1021 E Specimen Ave are the same home.</li>
+<li>As the reviewer, decide whether 1021 Specimen Ave and 1021 E Specimen Ave are the same home.</li>
 </ol>
 <form method="post" action="/start"><button type="submit">Start a fresh copy</button></form>`);
   }
@@ -290,26 +338,6 @@ ${screen('admin', 'Administrator screen', 'Gives and takes away the reviewer and
   };
 }
 
-function page(title: string, body: Safe): string {
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>${title} | Disaster housing match demo</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<header>
-<p class="notice">${DEMO_NOTICE}</p>
-<div class="top"><p class="title">Disaster housing match</p><p>Live demo</p></div>
-</header>
-<main id="main">
-<h1>${title}</h1>
-${body}
-</main>
-</body>
-</html>
-`.value;
+function page(title: string, body: Safe, noHeading = false): string {
+  return shell({ title, screen: 'Live demo', body, noSeats: true, noHeading });
 }

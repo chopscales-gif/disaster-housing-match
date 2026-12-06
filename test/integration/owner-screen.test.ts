@@ -401,7 +401,7 @@ describe('how many units one account may offer', () => {
     const waiting = (await pool.query(`SELECT id FROM raw_records WHERE source_ref = $1 AND outcome = 'rejected'`, [again])).rows[0].id as string;
     await withDisaster(pool, h.disaster, 'reviewer', (s) => relistRecord(s, waiting, 'The owner offers it again.'));
     const list = await (await owner.get('/')).text();
-    const rowOf = (id: string) => new RegExp(`href="/units/${id}">[^<]*</a></td>\\s*<td>([^<]*)`).exec(list)?.[1];
+    const rowOf = (id: string) => new RegExp(`href="/units/${id}">[^<]*</a></div></div></td>\\s*<td><span class="status[^"]*">([^<]*)`).exec(list)?.[1];
     expect(rowOf(first)).toBe('Withdrawn');
     // One home on offer: the limit of two leaves room for one more.
     expect((await offer(owner, { line1: '52 Synthetic Lane' })).res.status).toBe(303);

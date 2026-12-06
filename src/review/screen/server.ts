@@ -4,7 +4,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { clearCookie, cookieNames, decodeAttempt, encodeAttempt, readCookie, setCookie } from '../../auth/cookies.js';
 import { SignInFailed, type Identity, type IdentityProvider } from '../../auth/identity-provider.js';
-import { checkBasePath, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
+import { checkBasePath, screenPolicy, serveAsset, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
 import { assertSessionPolicy, DEFAULT_SESSION_POLICY, SIGN_IN_ATTEMPT_MINUTES, type SessionPolicy } from '../../auth/policy.js';
 import { actorFor, endSession, findGrantedAccount, formTokenFor, startSession, useSession, type SessionCheck, type StaffRole } from '../../auth/sessions.js';
 import { assertValidPolicy, DEFAULT_POLICY, type MatchingPolicy } from '../../domain/policy.js';
@@ -170,7 +170,7 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
   let secure = false;
 
   // A sign-out form is answered with a redirect to the identity provider, which a browser allows only if the policy names it.
-  const csp = `default-src 'none'; style-src 'self'; form-action 'self'${provider.signOutOrigin ? ` ${provider.signOutOrigin}` : ''}; base-uri 'none'; frame-ancestors 'none'`;
+  const csp = screenPolicy(provider.signOutOrigin);
   const headers = () => ({ ...SECURITY_HEADERS, 'Content-Security-Policy': csp, ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
 
   const send = (res: ServerResponse, status: number, page: string, type = 'text/html; charset=utf-8') => {
@@ -248,6 +248,8 @@ export async function startReviewScreen(options: ReviewScreenOptions): Promise<R
     const local = pathWithoutBase(req.url ?? '/', basePath);
     if (local === null) return send(res, 404, 'Not found.\n', 'text/plain; charset=utf-8');
     const url = new URL(local, origin);
+    // The shared files (fonts, map, photos), open to anyone like the stylesheet.
+    if (get && (await serveAsset(url.pathname, res, headers()))) return;
     const parts = url.pathname.split('/').filter(Boolean);
     const given = url.searchParams.get('notice');
 

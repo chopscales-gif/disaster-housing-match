@@ -1,4 +1,5 @@
-import { siteNotice } from '../../auth/notice.js';
+import { gallery, photoPicker, thumb } from '../../ui/photos.js';
+import { shell } from '../../ui/shell.js';
 import { ACCESSIBILITY_FEATURES } from '../../domain/types.js';
 import { FURNISHED_LEVELS, PROPERTY_TYPES, UTILITIES } from '../../domain/details.js';
 import { PET_TYPES } from '../../domain/types.js';
@@ -8,6 +9,7 @@ import { formatDollars, formatTime } from '../../review/screen/pages.js';
 import {
   ATTESTATION, CHANNEL_LABELS, FEATURE_LABELS, FURNISHED_LABELS, PET_LABELS, STATE_CODES, TYPE_LABELS, USE_CHOICES, UTILITY_LABELS,
   type FormErrors, type OwnerFormValues,
+  MAX_PHOTOS,
 } from '../form.js';
 import { COLUMNS, MAX_ROWS } from '../spreadsheet.js';
 import type { OwnerStatus, OwnerUnit, SheetResult } from '../units.js';
@@ -23,6 +25,8 @@ import type { SheetProblem } from '../spreadsheet.js';
 
 export interface OwnerPageContext {
   disaster: { declarationNumber: string; name: string };
+  /** The signed-in account's identifier at the identity provider: only to show which demo seat is in use. Never shown. */
+  subject?: string;
   /** Sent back with every form, so another site cannot submit one. */
   csrfToken: string;
 }
@@ -61,46 +65,24 @@ export type OwnerSignInNoticeKey = keyof typeof OWNER_SIGN_IN_NOTICES;
 
 type Message = { kind: 'done' | 'alert' | 'info'; text: string };
 
-function frame(title: string, top: Safe, body: Safe, message?: Message): string {
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Offer housing to FEMA</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header>
-<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
-<div class="top">
-<p class="title">Offer housing to FEMA</p>
-${top}
-</div>
-</header>
-<main id="main">
-${message ? html`<div class="${message.kind}" role="${message.kind === 'alert' ? 'alert' : 'status'}"><p>${message.text}</p></div>` : ''}
-<h1>${title}</h1>
-${body}
-</main>
-</body>
-</html>
-`.value;
+const OWNER_TABS = [{ href: '/', label: 'Your units' }, { href: '/units/new', label: 'Offer a unit' }, { href: '/upload', label: 'Send a spreadsheet' }] as const;
+const OWNER_TAB_OF: Readonly<Record<string, string>> = { 'Your units': '/', 'Offer a unit': '/units/new', 'Send a spreadsheet': '/upload' };
+
+/** A page for someone not signed in (src/ui/shell.ts). */
+function frame(title: string, body: Safe, message?: Message): string {
+  return shell({ title, screen: 'Owner screen', ...(message ? { message } : {}), body });
 }
 
 export function ownerLayout(ctx: OwnerPageContext, title: string, body: Safe, message?: Message): string {
-  const top = html`<p>For disaster ${ctx.disaster.declarationNumber}: ${ctx.disaster.name}</p>
-<nav aria-label="Main"><ul><li><a href="/">Your units</a></li><li><a href="/units/new">Offer a unit</a></li><li><a href="/upload">Send a spreadsheet</a></li></ul></nav>
-<form class="signout" method="post" action="/sign-out">
-<input type="hidden" name="csrf" value="${ctx.csrfToken}">
-<button type="submit">Sign out</button>
-</form>`;
-  return frame(title, top, body, message);
+  return shell({
+    title, screen: 'Owner screen', place: ctx.disaster.name, tabs: OWNER_TABS, ...(OWNER_TAB_OF[title] ? { here: OWNER_TAB_OF[title] } : {}),
+    person: { name: 'Signed in', role: 'Owner or property manager', csrfToken: ctx.csrfToken, ...(ctx.subject ? { subject: ctx.subject } : {}) },
+    ...(message ? { message } : {}), body,
+  });
 }
 
 function publicFrame(title: string, body: Safe, message?: Message): string {
-  return frame(title, html``, body, message);
+  return frame(title, body, message);
 }
 
 export function ownerSignInPage(disaster: { declarationNumber: string; name: string }, reason?: OwnerSignInNoticeKey): string {
@@ -153,6 +135,11 @@ export function ownerMessage(ctx: OwnerPageContext, title: string, text: string)
 
 const unitHref = (submissionId: string) => `/units/${encodeURIComponent(submissionId)}`;
 
+/** The colour of each standing, as a dot beside its words. */
+const STATUS_TONE: Readonly<Record<OwnerStatus, string>> = {
+  on_offer: 's-good', confirm: 's-fair', paused: 's-fair', set_aside: 's-held', leased: 's-leased', withdrawn: 's-gone', checking: 's-fair', not_direct_lease: 's-gone',
+};
+
 export function ownerHomePage(ctx: OwnerPageContext, units: readonly OwnerUnit[], notice: OwnerNoticeKey | undefined, account: { accountId: string; limit: number }): string {
   const list = units.length === 0
     ? html`<p class="empty">You have not offered any units yet.</p>`
@@ -160,14 +147,14 @@ export function ownerHomePage(ctx: OwnerPageContext, units: readonly OwnerUnit[]
 <caption id="units-caption">Units you have offered, most recent first</caption>
 <thead><tr><th scope="col">Address</th><th scope="col">Where it stands</th><th scope="col">Last sent</th></tr></thead>
 <tbody>${units.map((u) => html`<tr>
-<td><a href="${unitHref(u.submissionId)}">${u.address ?? 'Address no longer readable'}</a></td>
-<td>${STATUS_TEXT[u.status].label}${u.changeWaiting ? html`<br><span class="hint">Your latest change is being checked.</span>` : ''}${u.changeTurnedDown ? html`<br><span class="hint">Your latest change was not applied.</span>` : ''}</td>
+<td><div class="home">${thumb(u.photos)}<div><a href="${unitHref(u.submissionId)}">${u.address ?? 'Address no longer readable'}</a></div></div></td>
+<td><span class="status ${STATUS_TONE[u.status]}">${STATUS_TEXT[u.status].label}</span>${u.changeWaiting ? html`<br><span class="hint">Your latest change is being checked.</span>` : ''}${u.changeTurnedDown ? html`<br><span class="hint">Your latest change was not applied.</span>` : ''}</td>
 <td>${formatTime(u.lastSentAt)}</td>
 </tr>`)}</tbody>
 </table></div>`;
   const open = units.filter((u) => u.status !== 'withdrawn').length;
   const body = html`
-<p><a class="action" href="/units/new">Offer a unit</a> <a href="/upload">or send a spreadsheet of many</a></p>
+<div class="toolbar"><a class="action" href="/units/new">Offer a unit</a> <a href="/upload">or send a spreadsheet of many</a></div>
 ${list}
 <p class="hint">You offer ${open} of the ${account.limit} units your account may offer. Your account number is <strong>${account.accountId}</strong>: give it to FEMA if you manage more units than that.</p>`;
   return ownerLayout(ctx, 'Your units', body, notice ? { kind: 'done', text: OWNER_NOTICES[notice] } : undefined);
@@ -193,7 +180,8 @@ ${fact('Contact', `${values.contactName}, by ${CHANNEL_LABELS[values.channel as 
   const message: Message | undefined = state.error ? { kind: 'alert', text: state.error } : state.notice ? { kind: 'done', text: OWNER_NOTICES[state.notice] } : undefined;
   const confirmable = open && unit.status !== 'leased' && unit.status !== 'set_aside';
   const body = html`
-<p class="${unit.status === 'confirm' || unit.status === 'paused' ? 'info' : 'status'}"><strong>${status.label}.</strong> ${status.explain}</p>
+<p class="${unit.status === 'confirm' || unit.status === 'paused' ? 'info' : 'status-note info'}"><strong>${status.label}.</strong> ${status.explain}</p>
+${values ? gallery(values.photos) : ''}
 ${unit.changeWaiting ? html`<p class="info">Your latest change is being checked by FEMA staff before it is used. Until then, FEMA uses what you sent before it.</p>` : ''}
 ${unit.changeTurnedDown ? html`<p class="info">FEMA staff looked at your latest change and did not apply it. FEMA still uses what you sent before it, not the details shown below. If the change matters, for example to the rent of a unit set aside for a household, contact FEMA before sending it again.</p>` : ''}
 <p>Last sent ${formatTime(unit.lastSentAt)}.${unit.lastConfirmedAt ? html` Last confirmed available ${formatTime(unit.lastConfirmedAt)}.` : ''}</p>
@@ -258,7 +246,7 @@ ${choices.map((c) => html`<option value="${c.value}"${c.value === current ? html
 
 const ORDER: readonly (keyof FormErrors)[] = [
   'line1', 'city', 'state', 'zip', 'use', 'bedrooms', 'bathrooms', 'rent', 'livingArea', 'availableFrom', 'minLease', 'furnished', 'propertyType',
-  'yearBuilt', 'parking', 'floor', 'utilities', 'pets', 'contactName', 'email', 'phone', 'channel', 'attest',
+  'yearBuilt', 'parking', 'floor', 'utilities', 'pets', 'photos', 'contactName', 'email', 'phone', 'channel', 'attest',
 ];
 
 /** `offerId` names the unit a new-unit form will make, so the same form sent twice makes one unit (src/owner/units.ts, offerUnit). */
@@ -328,6 +316,14 @@ ${(['yes', 'no', ''] as const).map((answer) => html`<td><input type="radio" name
 </table></div>
 <p class="sr"><span id="answer-yes">Yes</span><span id="answer-no">No</span><span id="answer-unsure">Not sure</span></p>
 
+<h2>Photographs</h2>
+<fieldset class="field${errors.photos ? ' has-error' : ''}"${errors.photos ? html` aria-describedby="photos-error"` : ''}>
+<legend>Choose up to ${MAX_PHOTOS} that show the unit (optional)</legend>
+<p class="hint">This demo offers a gallery of stock photographs instead of an upload. The first one you choose leads.</p>
+${errors.photos ? html`<p class="field-error" id="photos-error"><span class="sr">Error: </span>${errors.photos}</p>` : ''}
+${photoPicker('photos', values.photos)}
+</fieldset>
+
 <h2>How FEMA reaches you</h2>
 ${textField(values, errors, 'contactName', 'Name to ask for', { required: true, autocomplete: 'name', size: 'long' })}
 ${textField(values, errors, 'email', 'Email', { type: 'email', autocomplete: 'email', size: 'long' })}
@@ -352,20 +348,10 @@ ${errorFor(errors, 'attest')}
 }
 
 /** Added to the staff screen's stylesheet for the owner's form. */
+/** What the owner screen adds to the shared stylesheet (src/review/screen/style.ts). */
 export const OWNER_STYLES = `
-.field { margin: 12px 0; }
-input[type=email], input[type=tel], input[type=date], select { display: block; width: 20em; max-width: 100%; font: inherit; padding: 6px; border: 1px solid #565c65; background: #fff; }
-input.long, input[type=email].long { width: 32em; }
-input.short { width: 8em; }
-.optional { font-weight: 400; color: #454545; }
-.has-error { border-left: 4px solid #b50909; padding-left: 12px; }
-.field-error { color: #b50909; font-weight: 700; margin: 4px 0; }
-[aria-invalid=true] { border: 2px solid #b50909; }
-.error-summary h2 { margin-top: 0; }
-.status { border-left: 8px solid #005ea2; background: #eff6fb; padding: 10px 14px; margin: 12px 0; }
 table.answers td { text-align: center; }
-table.answers input { width: 22px; height: 22px; }
-fieldset label input, form.owner fieldset label input { width: 20px; height: 20px; vertical-align: middle; }
+table.answers input { width: 1.375rem; height: 1.375rem; }
 `;
 
 export function uploadPage(ctx: OwnerPageContext, account: { accountId: string; limit: number }, error?: string): string {

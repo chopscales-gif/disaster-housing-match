@@ -163,7 +163,7 @@ describe('who may reach the placement pages', () => {
     const res = await cw.get('/');
     expect([res.status, res.headers.get('location')]).toEqual([303, '/placements']);
     const page = await (await cw.get('/placements')).text();
-    expect(page).toContain('<li><a href="/placements">Placements</a></li>');
+    expect(page).toContain('<li><a href="/placements" aria-current="page">Placements</a></li>');
     expect(page).not.toContain('Waiting for review');
     expect(page).not.toContain('Decisions made');
   });

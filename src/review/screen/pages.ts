@@ -1,4 +1,4 @@
-import { siteNotice } from '../../auth/notice.js';
+import { shell } from '../../ui/shell.js';
 import type { StaffRole } from '../../auth/sessions.js';
 import type { ProgramFit } from '../../domain/types.js';
 import { COORDINATE_MIN_DECIMALS, NOTE_MAX_LENGTH, lateBlock, placementBlock, relistBlock, retryBlock, type PlacementCheck, type PlacementInput } from '../decisions.js';
@@ -75,41 +75,28 @@ const CLASS_LABELS: Readonly<Record<UnitView['links'][number]['sourceClass'], st
 
 const useLabel = (use: string) => (Object.hasOwn(USE_LABELS, use) ? USE_LABELS[use]! : use);
 
-/** The frame every signed-in page shares. The navigation lists only what this person's roles let them open. */
+/** Which tab a page belongs to, by its title. */
+const TAB_OF: Readonly<Record<string, string>> = { 'Waiting for review': '/', 'Decisions made': '/decisions', Placements: '/placements', 'Register a household': '/households/new' };
+/** The section a page sits in: a placement or a household belongs with the placements; a record, a unit or a location check with the review queue. */
+const tabOf = (title: string): string | undefined =>
+  TAB_OF[title] ?? (/^(Household |Proposed|Held|Leased|Released|Declined|Ran out|Closed because|Lease ended)/.test(title) ? '/placements' : /^(Record|Rejected record|Unit|Check the location)/.test(title) ? '/' : undefined);
+
+/** The frame every signed-in page shares (src/ui/shell.ts). The tabs list only what this person's roles let them open. */
 export function layout(ctx: PageContext, title: string, body: Safe, message?: { kind: 'done' | 'alert'; text: string }): string {
   const reviewer = ctx.roles.includes('reviewer');
   const caseworker = ctx.roles.includes('caseworker');
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Housing review | ${ctx.disaster.declarationNumber}</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header>
-<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
-<div class="top">
-<p class="title">Housing review</p>
-<p>${ctx.disaster.declarationNumber}: ${ctx.disaster.name}</p>
-<nav aria-label="Main"><ul>${reviewer ? html`<li><a href="/">Waiting for review</a></li><li><a href="/decisions">Decisions made</a></li>` : ''}${caseworker ? html`<li><a href="/placements">Placements</a></li>` : ''}</ul></nav>
-<form class="signout" method="post" action="/sign-out">
-<p>Signed in as ${ctx.signedInAs}. Every decision you make is recorded under your name.</p>
-<input type="hidden" name="csrf" value="${ctx.csrfToken}">
-<button type="submit">Sign out</button>
-</form>
-</div>
-</header>
-<main id="main">
-${message ? html`<div class="${message.kind}" role="${message.kind === 'alert' ? 'alert' : 'status'}"><p>${message.text}</p></div>` : ''}
-<h1>${title}</h1>
-${body}
-</main>
-</body>
-</html>
-`.value;
+  const role = [caseworker ? 'Caseworker' : '', reviewer ? 'Reviewer' : ''].filter(Boolean).join(' and ');
+  return shell({
+    title, screen: 'Staff screen', place: `${ctx.disaster.name}, ${ctx.disaster.declarationNumber}`,
+    tabs: [
+      ...(reviewer ? [{ href: '/', label: 'Waiting for review' }, { href: '/decisions', label: 'Decisions made' }] : []),
+      ...(caseworker ? [{ href: '/placements', label: 'Placements' }, { href: '/households/new', label: 'Register a household' }] : []),
+    ],
+    ...(tabOf(title) ? { here: tabOf(title)! } : {}),
+    person: { name: ctx.signedInAs, role: `${role}. Every decision you make is recorded under your name.`, csrfToken: ctx.csrfToken },
+    ...(message ? { message } : {}),
+    body,
+  });
 }
 
 const notice = (key: NoticeKey | undefined) => (key ? { kind: 'done' as const, text: NOTICES[key] } : undefined);
@@ -701,30 +688,7 @@ export function messagePage(ctx: PageContext, title: string, text: string): stri
 
 /** Pages for someone who is not signed in. They show nothing about the disaster or what is in it. */
 function publicLayout(title: string, body: Safe, message?: { kind: 'done' | 'alert' | 'info'; text: string }): string {
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Housing review</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header>
-<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
-<div class="top">
-<p class="title">Housing review</p>
-</div>
-</header>
-<main id="main">
-${message ? html`<div class="${message.kind}" role="${message.kind === 'alert' ? 'alert' : 'status'}"><p>${message.text}</p></div>` : ''}
-<h1>${title}</h1>
-${body}
-</main>
-</body>
-</html>
-`.value;
+  return shell({ title, screen: 'Staff screen', ...(message ? { message } : {}), body });
 }
 
 /** Why someone is being shown the sign-in page. Chosen by key, so nothing from the address bar reaches the page. */

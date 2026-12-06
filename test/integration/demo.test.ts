@@ -71,7 +71,7 @@ describe('the hosted demo', () => {
   it('says what it is on the front page, and keeps search engines out', async () => {
     const res = await fetch(`${base}/`);
     const text = await res.text();
-    expect(text).toContain('It is not FEMA and not affiliated with FEMA');
+    expect(text).toContain('not affiliated with FEMA');
     expect(text).toContain('action="/start"');
     expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     expect(await (await fetch(`${base}/robots.txt`)).text()).toBe('User-agent: *\nDisallow: /\n');
@@ -79,7 +79,7 @@ describe('the hosted demo', () => {
 
   it('gives each visitor a copy with the story loaded, and the screens under its path with the demo notice', async () => {
     const { browser, copy } = await newCopy();
-    expect(await (await browser.get(copy)).text()).toContain(`href="${copy}staff/"`);
+    expect(await (await browser.get(copy)).text()).toContain(`href="${copy}seat/caseworker"`);
     const back = await signIn(browser, copy, 'staff', 'Casey Caseworker');
     expect(back.status).toBe(303);
     expect(back.headers.get('location')).toBe(`${copy}staff/`);
@@ -88,7 +88,8 @@ describe('the hosted demo', () => {
     expect(board).toContain('Proposed units (6)');
     expect(board).toContain(`href="${copy}staff/households/new"`);
     expect(board).toContain(DEMO_NOTICE);
-    expect(board).not.toMatch(/href="\/(?!d\/)/);
+    // Shared files (styles, map, photos) are served once for every copy, at /assets.
+    expect(board).not.toMatch(/href="\/(?!d\/|assets\/)/);
     // Every screen links back to the copy, where the other screens are.
     expect(board).toContain(`href="${copy}staff/~copy"`);
     expect((await browser.get(`${copy}staff/~copy`)).headers.get('location')).toBe(copy);

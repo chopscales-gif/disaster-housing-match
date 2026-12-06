@@ -1,0 +1,55 @@
+# Photo credits
+
+Stock photographs under the Unsplash Licence (https://unsplash.com/license). They show no real listing, and no home in the demo is the one pictured.
+
+- oo-1-1.jpg (OO-1, living): photo by Raphael (Ajani Kamali Akio) (https://unsplash.com/@akasm) on Unsplash, https://unsplash.com/photos/uJcEc76dzH8
+- oo-1-2.jpg (OO-1, kitchen): photo by Raphael (Ajani Kamali Akio) (https://unsplash.com/@akasm) on Unsplash, https://unsplash.com/photos/vu2tMPXiRI4
+- oo-1-3.jpg (OO-1, bedroom): photo by Raphael (Ajani Kamali Akio) (https://unsplash.com/@akasm) on Unsplash, https://unsplash.com/photos/9xRnJnljFSs
+- oo-1-4.jpg (OO-1, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/qmZoIxvF1lI
+- oo-2-1.jpg (OO-2, living): photo by Bailey Alexander (https://unsplash.com/@baileyal3xander) on Unsplash, https://unsplash.com/photos/pkIJXMezi_E
+- oo-2-2.jpg (OO-2, kitchen): photo by Bailey Alexander (https://unsplash.com/@baileyal3xander) on Unsplash, https://unsplash.com/photos/waqb5i0NrX8
+- oo-2-3.jpg (OO-2, bedroom): photo by Bailey Alexander (https://unsplash.com/@baileyal3xander) on Unsplash, https://unsplash.com/photos/ia45picKwhY
+- oo-2-4.jpg (OO-2, bathroom): photo by Bailey Alexander (https://unsplash.com/@baileyal3xander) on Unsplash, https://unsplash.com/photos/qHwQ643kyMc
+- oo-3-1.jpg (OO-3, living): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/XAICWq4rpqo
+- oo-3-2.jpg (OO-3, kitchen): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/htmZWzApbJE
+- oo-3-3.jpg (OO-3, bedroom): photo by Andrea Davis (https://unsplash.com/@andreaedavis) on Unsplash, https://unsplash.com/photos/ntUCUjOiEM0
+- oo-3-4.jpg (OO-3, bathroom): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/YDc_S7uIYic
+- om-1-1.jpg (OM-1, living): photo by Irena Oze (https://unsplash.com/@iistyle) on Unsplash, https://unsplash.com/photos/CQFZX-In0KI
+- om-1-2.jpg (OM-1, kitchen): photo by Irena Oze (https://unsplash.com/@iistyle) on Unsplash, https://unsplash.com/photos/Tf5QDU9xxMU
+- om-1-3.jpg (OM-1, bedroom): photo by Irena Oze (https://unsplash.com/@iistyle) on Unsplash, https://unsplash.com/photos/3oBiGu3F478
+- om-1-4.jpg (OM-1, bathroom): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/Fuguvv3goCA
+- om-2-1.jpg (OM-2, living): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/8JiooPnRglI
+- om-2-2.jpg (OM-2, kitchen): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/DSRV9M5JD2U
+- om-2-3.jpg (OM-2, bedroom): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/vKKDXDKjyzg
+- om-2-4.jpg (OM-2, bathroom): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/QEIgr_Y9qbQ
+- om-3-1.jpg (OM-3, living): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/YpCxEZ6lNq8
+- om-3-2.jpg (OM-3, kitchen): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/rx3qn8PNi-E
+- om-3-3.jpg (OM-3, bedroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/c4qETO7G25s
+- om-3-4.jpg (OM-3, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/QptDWl7K3Qk
+- pm-1-1.jpg (PM-1, living): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/DOw33D6nPe0
+- pm-1-2.jpg (PM-1, kitchen): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/GWbtE8hKq3I
+- pm-1-3.jpg (PM-1, bedroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/FSDtLYmg56E
+- pm-1-4.jpg (PM-1, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/3TBHo9914ss
+- pm-2-1.jpg (PM-2, living): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/xA7WLe9Hh8k
+- pm-2-2.jpg (PM-2, kitchen): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/xOIVM-J7ROs
+- pm-2-3.jpg (PM-2, bedroom): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/8LCJuatEiyo
+- pm-2-4.jpg (PM-2, bathroom): photo by Josh Lemmon (https://unsplash.com/@wolfie_website) on Unsplash, https://unsplash.com/photos/KBhFmpP0MG0
+- pm-3-1.jpg (PM-3, living): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/PtddYaHbvUY
+- pm-3-2.jpg (PM-3, kitchen): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/5sO9qjeOMwY
+- pm-3-3.jpg (PM-3, bedroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/BRlTTAPR8qk
+- pm-3-4.jpg (PM-3, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/Qs3qFwayf60
+- pm-4-1.jpg (PM-4, living): photo by Aquilion Property (https://unsplash.com/@aquilionproperty) on Unsplash, https://unsplash.com/photos/NoPzk4m4jHc
+- pm-4-2.jpg (PM-4, kitchen): photo by Aquilion Property (https://unsplash.com/@aquilionproperty) on Unsplash, https://unsplash.com/photos/KUG5LLnuTbo
+- pm-4-3.jpg (PM-4, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/hSBWoSl0VDU
+- gallery-01.jpg (gallery, living): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/7pvC_d2iXSE
+- gallery-02.jpg (gallery, kitchen): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/mhDeeOvBs9o
+- gallery-03.jpg (gallery, bedroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/BLBAo5slmhU
+- gallery-04.jpg (gallery, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/uuHm2UOHRvk
+- gallery-05.jpg (gallery, entry): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/e0ReP2ZWIMw
+- gallery-06.jpg (gallery, entry): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/NfyeP5Bcvd8
+- gallery-07.jpg (gallery, bedroom): photo by Andrea Davis (https://unsplash.com/@andreaedavis) on Unsplash, https://unsplash.com/photos/IDTlAapR3m4
+- gallery-08.jpg (gallery, bedroom): photo by Clay Banks (https://unsplash.com/@claybanks) on Unsplash, https://unsplash.com/photos/tstSvl2Z3_0
+- gallery-09.jpg (gallery, living): photo by Irena Oze (https://unsplash.com/@iistyle) on Unsplash, https://unsplash.com/photos/3bzPFxJM6qM
+- gallery-10.jpg (gallery, bathroom): photo by Point3D Commercial Imaging Ltd. (https://unsplash.com/@3dottawa) on Unsplash, https://unsplash.com/photos/8RXUZg5h_QA
+- gallery-11.jpg (gallery, living): photo by Andrea Davis (https://unsplash.com/@andreaedavis) on Unsplash, https://unsplash.com/photos/SoRlz-tnWUM
+- gallery-12.jpg (gallery, bedroom): photo by Andrea Davis (https://unsplash.com/@andreaedavis) on Unsplash, https://unsplash.com/photos/vHqhlnA1w4M

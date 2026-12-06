@@ -49,6 +49,8 @@ export interface OwnerUnit {
   lastSentAt: Date;
   /** When the owner last confirmed the unit available, through any route. */
   lastConfirmedAt: Date | null;
+  /** The photographs the owner chose, as they last sent them. */
+  photos: string[];
 }
 
 export interface OwnerScreenContext {
@@ -148,6 +150,7 @@ function toUnit(row: Row, now: Date, maxAgeHours: number): OwnerUnit {
     firstSentAt: row.first_sent_at,
     lastSentAt: row.last_sent_at,
     lastConfirmedAt: row.unit_id === null ? null : row.last_confirmed_at,
+    photos: values?.photos ?? [],
   };
 }
 

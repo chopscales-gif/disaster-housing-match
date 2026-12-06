@@ -36,6 +36,12 @@ export interface Proposal {
   summary: string;
   /** What a person has to check before the unit is used. */
   flags: Flag[];
+  /** Where the unit is, for the map. */
+  at: { lat: number; lon: number };
+  /** The household's damaged home, rounded to about 100 m (it is a survivor's address). Null when it gave none. */
+  home: { lat: number; lon: number } | null;
+  /** The unit's photographs, as the owner chose them (names in public/assets/photos). */
+  photos: string[];
 }
 
 export type WaitingWhy =
@@ -65,6 +71,8 @@ export interface OpenPlacement {
   addressText: string;
   /** Something about the unit a caseworker must check: a source said it is gone, or a change waits for a reviewer. */
   needsChecking: boolean;
+  at: { lat: number; lon: number };
+  photos: string[];
 }
 
 export interface Board {
@@ -81,7 +89,7 @@ export interface Board {
 interface PlacementListRow {
   id: string; case_id: string; unit_id: string; run_id: string; state: PlacementState; held_at: Date; expires_at: Date; extensions: number;
   leased_at: Date | null; closed_at: Date | null; declined_by: Decliner | null; policy: Placement['policy']; created_by: string;
-  ref: string; address_text: string; needs_checking: boolean; total: number;
+  ref: string; address_text: string; needs_checking: boolean; lat: number; lon: number; photos: unknown; total: number;
 }
 
 function toOpenPlacement(r: PlacementListRow): OpenPlacement {
@@ -93,11 +101,14 @@ function toOpenPlacement(r: PlacementListRow): OpenPlacement {
     householdRef: r.ref,
     addressText: r.address_text,
     needsChecking: r.needs_checking,
+    at: { lat: r.lat, lon: r.lon },
+    photos: photoList(r.photos),
   };
 }
 
 const PLACEMENT_LIST = `SELECT p.id, p.case_id, p.unit_id, p.run_id, p.state, p.held_at, p.expires_at, p.extensions, p.leased_at, p.closed_at,
                                p.declined_by, p.policy, p.created_by, h.ref, u.address_text,
+                               ST_Y(u.location) AS lat, ST_X(u.location) AS lon, u.source_extra -> 'photos' AS photos,
                                (u.unanswered_gone_at IS NOT NULL OR EXISTS (
                                   SELECT 1 FROM raw_records rr WHERE rr.unit_id = u.id AND rr.outcome = 'rejected'
                                      AND NOT EXISTS (SELECT 1 FROM review_decisions d WHERE d.raw_record_id = rr.id))) AS needs_checking,
@@ -105,6 +116,18 @@ const PLACEMENT_LIST = `SELECT p.id, p.case_id, p.unit_id, p.run_id, p.state, p.
                           FROM placements p
                           JOIN households h ON h.disaster_id = p.disaster_id AND h.case_id = p.case_id
                           JOIN units u ON u.id = p.unit_id`;
+
+type Anchorish = { kind: string; location: { lat: number; lon: number } };
+/** About 100 m: near enough to see a neighbourhood, no nearer, since a damaged home is a survivor's address. */
+const rounded = (p: { lat: number; lon: number }) => ({ lat: Math.round(p.lat * 1000) / 1000, lon: Math.round(p.lon * 1000) / 1000 });
+const damagedHome = (anchors: readonly Anchorish[] | null) => {
+  const home = anchors?.find((a) => a.kind === 'damaged_dwelling');
+  return home ? rounded(home.location) : null;
+};
+/** The photographs an owner chose, kept with what the owner's record carried beyond the fields intake reads (units.source_extra). */
+export function photoList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((p): p is string => typeof p === 'string' && /^[a-z0-9-]{1,40}$/.test(p)).slice(0, 6) : [];
+}
 
 /** The newest match run's proposals that can still be taken up, who is waiting with none, and every hold and lease. */
 export async function getBoard(s: DisasterSession): Promise<Board> {
@@ -117,10 +140,11 @@ export async function getBoard(s: DisasterSession): Promise<Board> {
   const waiting = await s.client.query<{
     case_id: string; ref: string; priority_tier: number; registered_at: Date; kind: WaitingWhy | 'proposed';
     unit_id: string | null; address_text: string | null; bedrooms: number | null; monthly_rent_cents: number | null;
-    summary: string | null; flags: Flag[] | null; total: number;
+    summary: string | null; flags: Flag[] | null; total: number; lat: number | null; lon: number | null; photos: unknown; anchors: Anchorish[];
   }>(
     `WITH waiting AS (
        SELECT h.case_id, h.ref, h.priority_tier, h.registered_at, r.unit_id, u.address_text, u.bedrooms, u.monthly_rent_cents,
+              ST_Y(u.location) AS lat, ST_X(u.location) AS lon, u.source_extra -> 'photos' AS photos, h.anchors,
               r.explanation ->> 'summary' AS summary, r.explanation -> 'flags' AS flags,
               CASE WHEN r.case_id IS NULL THEN 'not_in_run'
                    WHEN r.outcome = 'proposed' AND u.status = 'available' THEN 'proposed'
@@ -148,6 +172,7 @@ export async function getBoard(s: DisasterSession): Promise<Board> {
       proposals.push({
         caseId: r.case_id, householdRef: r.ref, unitId: r.unit_id!, addressText: r.address_text!, bedrooms: r.bedrooms!,
         monthlyRentCents: r.monthly_rent_cents!, summary: r.summary ?? '', flags: r.flags ?? [],
+        at: { lat: r.lat!, lon: r.lon! }, home: damagedHome(r.anchors), photos: photoList(r.photos),
       });
     } else {
       waitingTotal = r.total;
@@ -188,6 +213,8 @@ export interface UnitFacts {
   saidGoneAt: Date | null;
   /** Records from the unit's sources that a reviewer has not yet decided: a change or a withdrawal intake would not apply by itself. Oldest first. */
   waitingForReview: { source: string; receivedAt: Date; detail: string }[];
+  at: { lat: number; lon: number };
+  photos: string[];
 }
 
 /** A person's word that a declined or expired placement no longer counts against its pair. */
@@ -207,6 +234,8 @@ export interface PlacementView {
   clearance: Clearance | null;
   /** Why matching will not propose this pair now, or null if it may. */
   pairExcluded: 'declined' | 'unanswered' | null;
+  /** The household's places, each rounded to about 100 m, for the map. */
+  places: { kind: AnchorKind; lat: number; lon: number }[];
 }
 
 async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFacts> {
@@ -215,8 +244,9 @@ async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFac
     accessibility: UnitFacts['accessibility']; utilities_included: Utility[] | null; last_confirmed_at: Date | null;
     available_from: string | null; min_lease_months: number | null;
     landlord_name: string | null; landlord_email: string | null; landlord_phone: string | null; unanswered_gone_at: Date | null;
+    lat: number; lon: number; photos: unknown;
   }>(
-    `SELECT u.unanswered_gone_at, u.id, u.address_text, u.bedrooms, u.monthly_rent_cents, u.fmr_cents, u.status, u.pets_allowed, u.accessibility, u.utilities_included,
+    `SELECT u.unanswered_gone_at, ST_Y(u.location) AS lat, ST_X(u.location) AS lon, u.source_extra -> 'photos' AS photos, u.id, u.address_text, u.bedrooms, u.monthly_rent_cents, u.fmr_cents, u.status, u.pets_allowed, u.accessibility, u.utilities_included,
             u.last_confirmed_at, u.available_from::text AS available_from, u.min_lease_months, l.display_name AS landlord_name, l.email AS landlord_email, l.phone AS landlord_phone
        FROM units u
        LEFT JOIN landlords l ON l.id = u.landlord_id
@@ -231,6 +261,8 @@ async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFac
     availableFrom: u.available_from, minLeaseMonths: u.min_lease_months,
     landlord: u.landlord_name !== null ? { displayName: u.landlord_name, email: u.landlord_email, phone: u.landlord_phone } : null,
     saidGoneAt: u.unanswered_gone_at,
+    at: { lat: u.lat, lon: u.lon },
+    photos: photoList(u.photos),
     waitingForReview: (await s.client.query<{ source: string; received_at: Date; detail: string }>(
       `SELECT ds.name AS source, r.received_at, r.detail
          FROM raw_records r JOIN data_sources ds ON ds.id = r.source_id
@@ -243,8 +275,8 @@ async function getUnitFacts(s: DisasterSession, unitId: string): Promise<UnitFac
 export async function getPlacementView(s: DisasterSession, placementId: string): Promise<PlacementView | null> {
   const placement = await getPlacement(s, placementId);
   if (!placement) return null;
-  const about = await s.client.query<{ ref: string; explanation: { summary?: string; checks?: Check[] | null; flags?: Flag[] }; clock: Date }>(
-    `SELECT h.ref, r.explanation, m.clock
+  const about = await s.client.query<{ ref: string; explanation: { summary?: string; checks?: Check[] | null; flags?: Flag[] }; clock: Date; anchors: Anchorish[] }>(
+    `SELECT h.ref, r.explanation, m.clock, h.anchors
        FROM households h
        JOIN match_results r ON r.disaster_id = h.disaster_id AND r.case_id = h.case_id AND r.run_id = $2
        JOIN match_runs m ON m.id = r.run_id
@@ -263,6 +295,7 @@ export async function getPlacementView(s: DisasterSession, placementId: string):
     events: await listPlacementEvents(s, placementId),
     clearance: cleared.rows[0] ?? null,
     pairExcluded: excluded ? (excluded.why ?? 'declined') : null,
+    places: (row.anchors ?? []).map((a) => ({ kind: a.kind as AnchorKind, ...rounded(a.location) })),
   };
 }
 

@@ -37,7 +37,7 @@ Address lookup from Census street data (about 1.3 GB for Utah) and drive times f
 
 ### The hosted demo
 
-The live demo is the same code as a Vercel function on a Neon PostgreSQL database (`src/demo/`): each visitor gets a seeded copy of their own, walled off from the others by the same per-disaster rules as real disasters; sign-in is a no-password chooser; every page says it is a demo and not FEMA; and every copy is cleared nightly. `npm run demo:serve` runs the same thing on your machine. `scripts/demo/setup-hosted.ts` sets up a Neon database and the Vercel settings once, printing no secret. On the hosted copy distance is measured in a straight line: the drive-time service does not run on Vercel.
+The live demo is the same code as a Vercel function on a Neon PostgreSQL database (`src/demo/`): each visitor gets a seeded copy of their own, walled off from the others by the same per-disaster rules as real disasters; sign-in is a no-password chooser; every page says it is a demo and not FEMA; and every copy is cleared nightly. `npm run demo:serve` runs the same thing on your machine. `scripts/demo/setup-hosted.ts` sets up a Neon database and the Vercel settings once, printing no secret. On the hosted copy distance is measured in a straight line: the drive-time service does not run on Vercel. The demo is dressed as a made-up program, Wasatch Emergency Housing, modelled on FEMA's Direct Lease program; a seat bar at the top switches between the caseworker, reviewer, owner, property manager and administrator.
 
 ## What is in it
 
@@ -60,7 +60,7 @@ What it does not do, and every value it had to choose without FEMA's guidance, w
 
 ## Built with
 
-TypeScript on Node.js; PostgreSQL 17 with PostGIS; the PostGIS geocoder over US Census TIGER/Line street data; OSRM over OpenStreetMap for drive times; HUD Fair Market Rents; Census school district boundaries; OpenID Connect (openid-client); Vitest; oxlint; Docker; GitHub Actions.
+TypeScript on Node.js; PostgreSQL 17 with PostGIS; the PostGIS geocoder over US Census TIGER/Line street data; OSRM over OpenStreetMap for drive times; HUD Fair Market Rents; Census school district boundaries; MapLibre GL JS over a self-hosted Protomaps basemap; OpenID Connect (openid-client); Vitest; oxlint; Docker; GitHub Actions.
 
 ## Repository layout
 
@@ -122,6 +122,6 @@ Every number used comes from `MatchingPolicy`. Each stored run keeps the policy,
 
 ## Data and licences
 
-The code is under the MIT licence (`LICENSE`). Data in `data/`: HUD's Fair Market Rent files are US government works; the Utah address samples in `data/ugrc/` are from the Utah Geospatial Resource Center under CC BY 4.0 (see its README). Street data, OpenStreetMap extracts and school district boundaries are downloaded by the scripts, not kept here: OpenStreetMap data is (c) OpenStreetMap contributors, ODbL 1.0.
+The code is under the MIT licence (`LICENSE`). Data in `data/`: HUD's Fair Market Rent files are US government works; the Utah address samples in `data/ugrc/` are from the Utah Geospatial Resource Center under CC BY 4.0 (see its README). Street data, OpenStreetMap extracts and school district boundaries are downloaded by the scripts, not kept here: OpenStreetMap data is (c) OpenStreetMap contributors, ODbL 1.0. The demo's map of central Salt Lake City (`public/assets/map/`) is a Protomaps basemap build of that data. The home photographs in `public/assets/photos/` are stock images under the Unsplash Licence, credited one by one in `public/assets/photos/CREDITS.md`; no home in the demo is the one pictured. The fonts (Figtree, Lexend) are under the SIL Open Font License and copied from Fontsource at build time.
 
 No real survivor data and no real listing data belongs in this repository or its databases.

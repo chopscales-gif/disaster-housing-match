@@ -163,7 +163,7 @@ describe('signing in', () => {
     expect(Math.abs(rows[0].authenticated_at.getTime() - Date.now())).toBeLessThan(MINUTE);
 
     const page = await (await browser.get('/')).text();
-    expect(page).toContain(`Signed in as ${REVIEWER_NAME}.`);
+    expect(page).toContain(`<b>${REVIEWER_NAME}</b>`);
     expect(page).toContain('DR-SIGNIN');
     // The name is the one the administrator gave, not the one the provider sent.
     expect(page).not.toContain(PEOPLE[0]!.name);
@@ -549,7 +549,7 @@ describe('signing out', () => {
     const mine = await t.browser.formToken('/');
     expect(theirs).not.toBe(mine);
     expect((await t.browser.post('/sign-out', { csrf: theirs })).status).toBe(403);
-    expect(await (await second.get('/')).text()).toContain('Signed in as Second Reviewer.');
+    expect(await (await second.get('/')).text()).toContain('<b>Second Reviewer</b>');
   });
 });
 
@@ -593,7 +593,7 @@ describe('the address the screen answers to', () => {
     expect(session).toMatch(/^__Host-dlth_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
     const home = await raw(local, { path: '/', host: HOST, headers: { Cookie: session.split(';')[0]! } });
     expect(home.status).toBe(200);
-    expect(home.body).toContain(`Signed in as ${REVIEWER_NAME}.`);
+    expect(home.body).toContain(`<b>${REVIEWER_NAME}</b>`);
 
     // Reached by any other name, the local one included, it answers nothing.
     expect((await raw(local, { path: '/sign-in', host: `127.0.0.1:${port}` })).status).toBe(421);

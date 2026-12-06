@@ -12,3 +12,8 @@ data/osrm/
 reports/
 .vercel
 .env*.local
+
+# Copied from node_modules by npm run assets (part of npm run build).
+public/assets/vendor/
+public/assets/fonts/
+public/assets/map/style.json

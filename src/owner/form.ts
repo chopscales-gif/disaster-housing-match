@@ -3,6 +3,7 @@ import { FURNISHED_LEVELS, PROPERTY_TYPES, UTILITIES } from '../domain/details.j
 import { ACCESSIBILITY_FEATURES, PET_TYPES, type AccessibilityFeature } from '../domain/types.js';
 import { phoneDigits } from '../intake/adapters/adapter.js';
 import { CONTACT_CHANNELS, PO_BOX, PROPERTY_USES } from '../intake/canonical.js';
+import { photosNamed } from '../ui/photos.js';
 
 /**
  * The owner's form, read from what the browser sent and turned into a
@@ -77,6 +78,8 @@ export interface OwnerFormValues {
   contactName: string; email: string; phone: string; channel: string;
   vacantNow: boolean;
   attest: boolean;
+  /** The photographs chosen for the unit (names in public/assets/photos). Shown with the unit; matching does not read them. */
+  photos: string[];
 }
 
 export const EMPTY_FORM: OwnerFormValues = {
@@ -84,8 +87,11 @@ export const EMPTY_FORM: OwnerFormValues = {
   bedrooms: '', bathrooms: '', rent: '', livingArea: '',
   availableFrom: '', minLease: '', furnished: '', propertyType: '', yearBuilt: '', parking: '', floor: '',
   utilities: [], utilitiesNone: false, pets: [], access: {},
-  contactName: '', email: '', phone: '', channel: '', vacantNow: false, attest: false,
+  contactName: '', email: '', phone: '', channel: '', vacantNow: false, attest: false, photos: [],
 };
+
+/** The most photographs one unit carries. */
+export const MAX_PHOTOS = 6;
 
 /** Longest text accepted in any one field. */
 const MAX_TEXT = 200;
@@ -106,6 +112,7 @@ export function readOwnerForm(form: URLSearchParams): OwnerFormValues {
     pets: form.getAll('pets').slice(0, PET_TYPES.length + 1), access,
     contactName: one('contactName'), email: one('email'), phone: one('phone'), channel: one('channel'),
     vacantNow: form.get('vacantNow') === 'yes', attest: form.get('attest') === 'yes',
+    photos: [...new Set(form.getAll('photos'))].slice(0, MAX_PHOTOS + 1),
   };
 }
 
@@ -181,6 +188,8 @@ export function submissionFrom(values: OwnerFormValues, submissionId: string): {
   else if (values.channel === 'text' && !phone) errors.phone = 'You chose text messages: enter the phone number.';
 
   if (!values.attest) errors.attest = 'Tick the box to confirm this, or the unit cannot be offered.';
+  if (values.photos.length > MAX_PHOTOS) errors.photos = `Choose at most ${MAX_PHOTOS} photographs.`;
+  else if (photosNamed(values.photos).length !== values.photos.length) errors.photos = 'Choose photographs from the ones shown.';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   return {
@@ -198,8 +207,9 @@ export function submissionFrom(values: OwnerFormValues, submissionId: string): {
       bathrooms, livingAreaSqft: livingArea, availableFrom: availableFrom || null, minLeaseMonths: minLease,
       furnished: values.furnished || null, utilitiesIncluded: values.utilitiesNone ? [] : utilities.length ? utilities.sort() : null,
       parkingSpaces: parking, floorLevel: floor, propertyType: values.propertyType || null, yearBuilt,
-      // Not a field the adapter reads, so intake keeps it with the record as sent.
+      // Not fields the adapter reads, so intake keeps them with the record as sent (units.source_extra).
       attestation: { version: ATTESTATION.version, text: ATTESTATION.text },
+      ...(values.photos.length ? { photos: values.photos } : {}),
     },
   };
 }
@@ -213,6 +223,7 @@ const storedSchema = z.looseObject({
   bathrooms: z.number().nullish(), livingAreaSqft: z.number().nullish(), availableFrom: z.string().nullish(), minLeaseMonths: z.number().nullish(),
   furnished: z.string().nullish(), utilitiesIncluded: z.array(z.string()).nullish(), parkingSpaces: z.number().nullish(),
   floorLevel: z.number().nullish(), propertyType: z.string().nullish(), yearBuilt: z.number().nullish(),
+  photos: z.array(z.string()).nullish(),
 });
 
 /**
@@ -238,6 +249,6 @@ export function valuesFromSubmission(payload: unknown): OwnerFormValues | null {
     utilities: p.utilitiesIncluded ?? [], utilitiesNone: Array.isArray(p.utilitiesIncluded) && p.utilitiesIncluded.length === 0,
     pets: p.petsAllowed, access,
     contactName: p.contact.displayName, email: p.contact.email ?? '', phone: p.contact.phone ?? '', channel: p.contact.preferredChannel,
-    vacantNow: false, attest: false,
+    vacantNow: false, attest: false, photos: p.photos ?? [],
   };
 }

@@ -6,7 +6,7 @@ import { clearCookie, cookieNames, decodeAttempt, encodeAttempt, readCookie, set
 import { SignInFailed, type IdentityProvider } from '../../auth/identity-provider.js';
 import { assertSessionPolicy, DEFAULT_SESSION_POLICY, SIGN_IN_ATTEMPT_MINUTES, type SessionPolicy } from '../../auth/policy.js';
 import { formTokenFor } from '../../auth/sessions.js';
-import { checkBasePath, FormTooLarge, formRefusal, FormUnreadable, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, readMultipart, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
+import { checkBasePath, screenPolicy, serveAsset, FormTooLarge, formRefusal, FormUnreadable, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, readMultipart, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
 import type { Geocoder, PlaceLookup } from '../../intake/geocoding/geocoder.js';
 import type { IntakeResult } from '../../intake/pipeline.js';
 import { audit, withDisaster, type DisasterSession } from '../../registry/repository.js';
@@ -118,7 +118,7 @@ export async function startOwnerScreen(options: OwnerScreenOptions): Promise<Own
   let origin = new URL(`http://${LOOPBACK}`);
   let cookies = cookieNames(origin, basePath);
   let secure = false;
-  const csp = `default-src 'none'; style-src 'self'; form-action 'self'${provider.signOutOrigin ? ` ${provider.signOutOrigin}` : ''}; base-uri 'none'; frame-ancestors 'none'`;
+  const csp = screenPolicy(provider.signOutOrigin);
   const headers = () => ({ ...SECURITY_HEADERS, 'Content-Security-Policy': csp, ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
   const send = (res: ServerResponse, status: number, page: string, type = 'text/html; charset=utf-8') => {
     const body = type.startsWith('text/html') ? underBase(page, basePath) : page;
@@ -265,6 +265,8 @@ export async function startOwnerScreen(options: OwnerScreenOptions): Promise<Own
     const local = pathWithoutBase(req.url ?? '/', basePath);
     if (local === null) return send(res, 404, 'Not found.\n', 'text/plain; charset=utf-8');
     const url = new URL(local, origin);
+    // The shared files (fonts, map, photos), open to anyone like the stylesheet.
+    if (get && (await serveAsset(url.pathname, res, headers()))) return;
     const given = url.searchParams.get('notice');
 
     if (get) {
@@ -308,7 +310,7 @@ export async function startOwnerScreen(options: OwnerScreenOptions): Promise<Own
     const account = check.session.account;
     const actor = ownerActor(account.id);
     const csrfToken = formTokenFor(token!);
-    const ctx: OwnerPageContext = { disaster, csrfToken };
+    const ctx: OwnerPageContext = { disaster, csrfToken, subject: account.subject };
     const unitsCtx: OwnerScreenContext = {
       sourceId: options.sourceId, account, vacancyMaxAgeHours: options.vacancyMaxAgeHours, maxOpenUnitsPerAccount: maxOpenUnits,
       ...(options.geocoder ? { geocoder: options.geocoder } : {}), ...(options.places ? { places: options.places } : {}),

@@ -5,7 +5,7 @@ import { clearCookie, cookieNames, decodeAttempt, encodeAttempt, readCookie, set
 import { SignInFailed, type IdentityProvider } from '../../auth/identity-provider.js';
 import { assertSessionPolicy, DEFAULT_SESSION_POLICY, SIGN_IN_ATTEMPT_MINUTES, type SessionPolicy } from '../../auth/policy.js';
 import { actorFor, endSession, findGrantedAccount, formTokenFor, startSession, useSession, type SessionCheck } from '../../auth/sessions.js';
-import { checkBasePath, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
+import { checkBasePath, screenPolicy, serveAsset, FormTooLarge, formRefusal, locationUnderBase, LOOPBACK, pathWithoutBase, readForm, screenOrigin, SECURITY_HEADERS, signInTracker, underBase } from '../../auth/web.js';
 import { audit, type DisasterSession } from '../../registry/repository.js';
 import { STYLESHEET } from '../../review/screen/style.js';
 import { AdminRefused, giveRole, listAccess, listUnitLimits, refusedSignIns, setUnitLimit, takeRole, withAdmin, type GrantForm } from '../access.js';
@@ -73,7 +73,7 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
   let origin = new URL(`http://${LOOPBACK}`);
   let cookies = cookieNames(origin, basePath);
   let secure = false;
-  const csp = `default-src 'none'; style-src 'self'; form-action 'self'${provider.signOutOrigin ? ` ${provider.signOutOrigin}` : ''}; base-uri 'none'; frame-ancestors 'none'`;
+  const csp = screenPolicy(provider.signOutOrigin);
   const headers = () => ({ ...SECURITY_HEADERS, 'Content-Security-Policy': csp, ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
   const send = (res: ServerResponse, status: number, page: string, type = 'text/html; charset=utf-8') => {
     const body = type.startsWith('text/html') ? underBase(page, basePath) : page;
@@ -138,6 +138,8 @@ export async function startAdminScreen(options: AdminScreenOptions): Promise<Adm
     const local = pathWithoutBase(req.url ?? '/', basePath);
     if (local === null) return send(res, 404, 'Not found.\n', 'text/plain; charset=utf-8');
     const url = new URL(local, origin);
+    // The shared files (fonts, map, photos), open to anyone like the stylesheet.
+    if (get && (await serveAsset(url.pathname, res, headers()))) return;
     const given = url.searchParams.get('notice');
     if (get) {
       if (url.pathname === '/style.css') return send(res, 200, STYLESHEET, 'text/css; charset=utf-8');

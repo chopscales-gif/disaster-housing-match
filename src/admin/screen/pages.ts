@@ -1,4 +1,4 @@
-import { siteNotice } from '../../auth/notice.js';
+import { shell } from '../../ui/shell.js';
 import { html, type Safe } from '../../review/screen/html.js';
 import { formatTime } from '../../review/screen/pages.js';
 import type { AccessRow, GrantForm, RefusedSignIn, UnitLimit } from '../access.js';
@@ -32,55 +32,31 @@ const ROLE_LABELS: Readonly<Record<string, string>> = { reviewer: 'Reviewer', ca
 
 type Message = { kind: 'done' | 'alert' | 'info'; text: string };
 
-function frame(title: string, top: Safe, body: Safe, message?: Message): string {
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Staff access</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header>
-<p class="notice">${siteNotice().text}${siteNotice().link ? html` <a href="${siteNotice().link!.href}">${siteNotice().link!.label}</a>` : ''}</p>
-<div class="top">
-<p class="title">Staff access</p>
-${top}
-</div>
-</header>
-<main id="main">
-${message ? html`<div class="${message.kind}" role="${message.kind === 'alert' ? 'alert' : 'status'}"><p>${message.text}</p></div>` : ''}
-<h1>${title}</h1>
-${body}
-</main>
-</body>
-</html>
-`.value;
+/** A page for someone not signed in (src/ui/shell.ts). */
+function frame(title: string, body: Safe, message?: Message): string {
+  return shell({ title, screen: 'Administrator screen', ...(message ? { message } : {}), body });
 }
 
 export function adminLayout(ctx: AdminPageContext, title: string, body: Safe, message?: Message): string {
-  return frame(title, html`<p>${ctx.disaster.declarationNumber}: ${ctx.disaster.name}</p>
-<form class="signout" method="post" action="/sign-out">
-<p>Signed in as ${ctx.signedInAs}. Every change you make is recorded under your name.</p>
-<input type="hidden" name="csrf" value="${ctx.csrfToken}">
-<button type="submit">Sign out</button>
-</form>`, body, message);
+  return shell({
+    title, screen: 'Administrator screen', place: ctx.disaster.name, tabs: [{ href: '/', label: 'Staff access' }], here: '/',
+    person: { name: ctx.signedInAs, role: 'Administrator. Every change you make is recorded under your name.', csrfToken: ctx.csrfToken },
+    ...(message ? { message } : {}), body,
+  });
 }
 
 export function adminSignInPage(reason?: AdminSignInNoticeKey): string {
-  return frame('Sign in', html``, html`
+  return frame('Sign in', html`
 <p>This screen is for administrators of this disaster. It gives and takes away the reviewer and caseworker roles. It never asks for a password.</p>
 <p><a class="action" href="/sign-in/start">Sign in</a></p>`, reason ? { kind: reason === 'signed-out' ? 'done' : 'info', text: ADMIN_SIGN_IN_NOTICES[reason] } : undefined);
 }
 
 export function adminPublicMessage(title: string, text: string): string {
-  return frame(title, html``, html`<p>${text}</p><p><a href="/sign-in">Go to sign-in</a></p>`);
+  return frame(title, html`<p>${text}</p><p><a href="/sign-in">Go to sign-in</a></p>`);
 }
 
 export function adminNoAccessPage(): string {
-  return frame('No access', html``, html`<p>You proved who you are, but you are not an administrator of this disaster. Nothing was changed, and the attempt has been recorded.</p><p><a href="/sign-in">Back to sign-in</a></p>`);
+  return frame('No access', html`<p>You proved who you are, but you are not an administrator of this disaster. Nothing was changed, and the attempt has been recorded.</p><p><a href="/sign-in">Back to sign-in</a></p>`);
 }
 
 export function adminMessage(ctx: AdminPageContext, title: string, text: string): string {

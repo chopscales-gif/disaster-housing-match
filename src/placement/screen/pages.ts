@@ -1,4 +1,5 @@
 import { html, type Safe } from '../../review/screen/html.js';
+import { gallery, thumb } from '../../ui/photos.js';
 import { formatDollars, formatTime, layout, type PageContext } from '../../review/screen/pages.js';
 import { BOARD_PAGE, type Board, type HouseholdView, type OpenPlacement, type PlacementView, type WaitingHousehold } from '../board.js';
 import { REASON_MAX_LENGTH, type Decliner, type PlacementState } from '../placements.js';
@@ -83,8 +84,8 @@ function openTable(rows: readonly OpenPlacement[], labelledBy: string, now: Date
     ? html`<th scope="col">Lease recorded</th>`
     : html`<th scope="col">Runs out</th><th scope="col">Time left</th><th scope="col">Extended</th>`}<th scope="col">Held since</th></tr></thead>
 <tbody>
-${rows.map(({ placement: p, householdRef, addressText, needsChecking }) => html`<tr>
-<td><a href="/placements/${p.id}">${addressText}</a>${needsChecking ? html` <strong>Check with the landlord: see the unit's page.</strong>` : ''}</td>
+${rows.map(({ placement: p, householdRef, addressText, needsChecking, photos }) => html`<tr>
+<td><div class="home">${thumb(photos)}<div><a href="/placements/${p.id}">${addressText}</a>${needsChecking ? html` <strong>Check with the landlord: see the unit's page.</strong>` : ''}</div></div></td>
 <td><a href="/households/${householdRef}">${p.caseId}</a></td>
 ${leases
     ? html`<td>${p.leasedAt ? formatTime(p.leasedAt) : ''}</td>`
@@ -97,25 +98,41 @@ ${leases
 </table></div>`;
 }
 
+/** The board's map: proposed, held and leased homes, and each proposed household's damaged home (rounded) joined to its home. */
+function boardMap(board: Board): Safe | '' {
+  const points: { lat: number; lon: number; kind: string; label: string; href?: string }[] = [];
+  const lines: [number, number][][] = [];
+  for (const p of board.proposals.rows) {
+    points.push({ ...p.at, kind: 'home', label: `${p.addressText}: proposed for ${p.caseId}`, href: `/households/${p.householdRef}` });
+    if (p.home) {
+      points.push({ ...p.home, kind: 'family', label: `Damaged home of ${p.caseId} (to about 100 m)` });
+      lines.push([[p.home.lon, p.home.lat], [p.at.lon, p.at.lat]]);
+    }
+  }
+  for (const r of board.holds.rows) points.push({ ...r.at, kind: 'held', label: `${r.addressText}: held for ${r.placement.caseId}`, href: `/placements/${r.placement.id}` });
+  for (const r of board.leases.rows) points.push({ ...r.at, kind: 'leased', label: `${r.addressText}: leased to ${r.placement.caseId}`, href: `/placements/${r.placement.id}` });
+  if (points.length === 0) return '';
+  return html`<p class="sr">Map of the proposed, held and leased homes, and the damaged homes of the households they are proposed for.</p>
+<div class="map tall" data-points="${JSON.stringify(points)}" data-lines="${JSON.stringify(lines)}"></div>
+<p class="legend"><span class="k-home">Proposed home</span><span class="k-family">Household's damaged home</span><span class="k-held">Held</span><span class="k-leased">Leased</span></p>`;
+}
+
 export function boardPage(
   ctx: PageContext, board: Board, policy: PlacementPolicy, now: Date, state: { done?: PlacementNoticeKey; error?: string } = {},
 ): string {
   const message = state.error ? { kind: 'alert' as const, text: state.error } : state.done ? { kind: 'done' as const, text: PLACEMENT_NOTICES[state.done] } : undefined;
   const body = html`
-<p>A match run proposes a unit for a household and changes nothing. A unit is set aside only when a person holds it here.</p>
-
-<p><a class="action" href="/households/new">Register a household</a></p>
-
-<h2 id="match">The match</h2>
-${board.run
-    ? html`<p>The proposals below come from the newest match run, made ${formatTime(board.run.clock)} by ${board.run.actor}.</p>`
-    : html`<p class="empty">No match has been run in this disaster.</p>`}
-<form class="decision" method="post" action="/placements/match">
-<h3>Run the match</h3>
-<p class="hint">Works out a new set of proposals from the units and households as they stand now. It changes no hold and no lease. The proposals below are replaced.</p>
+<p class="lede">A match run proposes a unit for a household and changes nothing. A unit is set aside only when a person holds it here.</p>
+<div class="toolbar">
+<form class="inline" method="post" action="/placements/match">
 <input type="hidden" name="csrf" value="${ctx.csrfToken}">
-<button type="submit">Run the match</button>
+<button class="primary" type="submit">Run the match</button>
 </form>
+<p class="hint">${board.run
+    ? `The proposals below come from the newest match run, made ${formatTime(board.run.clock)} by ${board.run.actor}. Running it again works them out afresh from the units and households as they stand now; it changes no hold and no lease.`
+    : 'No match has been run in this disaster.'}</p>
+</div>
+${boardMap(board)}
 
 <h2 id="proposals">Proposed units (${board.proposals.total})</h2>
 <p class="hint">In matching order. A hold lasts ${hoursText(policy.holdHours)} and can be given ${hoursText(policy.extensionHours)} more, ${policy.maxExtensions} time${policy.maxExtensions === 1 ? '' : 's'} at most. A hold that runs out with nobody acting ends by itself and the unit goes back on offer.</p>
@@ -127,10 +144,10 @@ ${board.proposals.rows.length === 0
 <tbody>
 ${board.proposals.rows.map((p) => html`<tr>
 <td><a href="/households/${p.householdRef}">${p.caseId}</a></td>
-<td>${p.addressText}</td>
+<td><div class="home">${thumb(p.photos)}<div><span class="address">${p.addressText}</span></div></div></td>
 <td>${p.bedrooms}</td>
 <td>${formatDollars(p.monthlyRentCents)}</td>
-<td>${p.flags.length === 0 ? 'Nothing flagged' : html`<ul>${p.flags.map((f) => html`<li>${f.detail}</li>`)}</ul>`}</td>
+<td>${p.flags.length === 0 ? 'Nothing flagged' : html`<details><summary>${p.flags.length === 1 ? '1 thing' : `${p.flags.length} things`} to check</summary><ul>${p.flags.map((f) => html`<li>${f.detail}</li>`)}</ul></details>`}</td>
 <td><form class="inline" method="post" action="/placements/hold">
 <input type="hidden" name="csrf" value="${ctx.csrfToken}">
 <input type="hidden" name="household" value="${p.householdRef}">
@@ -196,7 +213,7 @@ export function holdPage(ctx: PageContext, view: PlacementView, now: Date, state
 <p class="hint">Use this once the lease is signed. The unit becomes leased and the household is housed. This screen holds no lease document: it records that you said so, and when.</p>
 ${csrf}
 ${reasonField('lease-reason', 'What shows the lease is signed', draft('lease'), 'Required. Say who told you or where the signed lease is kept, so someone can check it later.')}
-<button type="submit">Record the lease</button>
+<button class="primary" type="submit">Record the lease</button>
 </form>
 ${p.extensions < p.policy.maxExtensions
     ? html`<form class="decision" method="post" action="/placements/${p.id}/extend">
@@ -269,8 +286,20 @@ ${reasonField('allow-reason', 'Why it may be proposed again', draft('allow-again
     ? html`<div class="alert"><p><strong>The unit's sources have sent ${unit.waitingForReview.length === 1 ? 'a change that is' : `${unit.waitingForReview.length} changes that are`} waiting for a reviewer and not yet applied.</strong> The details below are the ones in force. Check with the landlord before ${p.state === 'held' ? 'recording a lease' : 'relying on them'}:</p>
 <ul>${unit.waitingForReview.map((w) => html`<li>${formatTime(w.receivedAt)}, ${w.source}: ${w.detail}</li>`)}</ul></div>`
     : ''}` : '';
+  const placeLabel: Readonly<Record<string, string>> = { damaged_dwelling: 'Damaged home', school: 'School', work: 'Work', medical: 'Medical care', other: 'Another place' };
+  const points = [
+    { ...unit.at, kind: p.state === 'leased' ? 'leased' : p.state === 'held' ? 'held' : 'home', label: unit.addressText },
+    ...view.places.map((a) => ({ lat: a.lat, lon: a.lon, kind: a.kind === 'damaged_dwelling' ? 'family' : 'place', label: `${placeLabel[a.kind] ?? a.kind} of ${p.caseId} (to about 100 m)` })),
+  ];
+  const lines = view.places.map((a) => [[a.lon, a.lat], [unit.at.lon, unit.at.lat]]);
   const body = html`
 ${warnings}
+<div class="grid-2 hold-top">
+<div>${gallery(unit.photos)}</div>
+<div><p class="sr">Map of this unit and the places the household needs to stay near.</p>
+<div class="map" data-points="${JSON.stringify(points)}" data-lines="${JSON.stringify(lines)}"></div>
+<p class="legend"><span class="k-held">This unit</span><span class="k-family">Damaged home</span><span class="k-place">School, work or medical care</span></p></div>
+</div>
 <dl>
 <dt>State</dt><dd>${stateLabel(p)}</dd>
 <dt>Household</dt><dd><a href="/households/${view.householdRef}">${p.caseId}</a></dd>
@@ -337,6 +366,11 @@ export function householdPage(ctx: PageContext, view: HouseholdView, state: Hous
 <dt>Priority tier</dt><dd>${view.priorityTier}</dd>
 <dt>Registered</dt><dd>${formatTime(view.registeredAt)}</dd>
 </dl>
+${view.anchors.length
+    ? html`<p class="sr">Map of the places this household needs to stay near, each to about 100 metres.</p>
+<div class="map" data-points="${JSON.stringify(view.anchors.map((x) => ({ lat: x.lat, lon: x.lon, kind: x.kind === 'damaged_dwelling' ? 'family' : 'place', label: `${words(x.kind)} (to about 100 m)` })))}" data-lines="[]"></div>
+<p class="legend"><span class="k-family">Damaged home</span><span class="k-place">School, work or medical care</span></p>`
+    : ''}
 ${view.declinedByHousehold > 0
     ? html`<div class="info"><p>This household has itself declined ${view.declinedByHousehold} offer${view.declinedByHousehold === 1 ? '' : 's'} recorded here. 44 CFR 206.110(c) says "${REFUSAL_RULE}" Whether a refusal was warranted is FEMA's decision. This screen does not decide it, and the household is still matched.</p></div>`
     : ''}
