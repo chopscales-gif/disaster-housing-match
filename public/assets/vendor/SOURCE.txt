@@ -1,0 +1,8 @@
+MapLibre GL JS 6.19.0, the files dist/maplibre-gl.mjs, dist/maplibre-gl-worker.mjs, dist/maplibre-gl.css and LICENSE.txt
+of the npm package maplibre-gl@6.19.0 (https://www.npmjs.com/package/maplibre-gl), copied unchanged. BSD-3-Clause, see maplibre-gl-LICENSE.txt.
+To update: npm pack maplibre-gl@<version>, copy the same four files here, and update the checksums below.
+
+01590c9875ea5bb0e8cdc534479f607f7d1695ca5debbccaf730edf5fa5f39e5  maplibre-gl.mjs
+c8564c4a4147326a587c9cc4c2a871c4b02a6c37c3f1ea51da55be3220d4b112  maplibre-gl-worker.mjs
+a90798a1953017790e590f7e1bd35ff103a8a4263972cb47290b78adf86f8c20  maplibre-gl.css
+ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2  maplibre-gl-LICENSE.txt

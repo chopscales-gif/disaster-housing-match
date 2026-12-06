@@ -12,7 +12,8 @@ import { layers, namedFlavor } from '@protomaps/basemaps';
  *   npm run assets
  *
  * public/assets/map holds the Protomaps basemap tiles for central Salt Lake
- * City (see its SOURCE.txt); they are not made here.
+ * City (see its SOURCE.txt), and public/assets/vendor the map library (see
+ * its SOURCE.txt); neither is made here.
  */
 const require = createRequire(import.meta.url);
 const out = path.resolve(import.meta.dirname, '../../public/assets');
@@ -23,10 +24,9 @@ const copy = (src: string, to: string) => {
   console.log(`${path.relative(process.cwd(), to)}`);
 };
 
-copy(from('maplibre-gl', 'dist/maplibre-gl.mjs'), path.join(out, 'vendor/maplibre-gl.mjs'));
-copy(from('maplibre-gl', 'dist/maplibre-gl-worker.mjs'), path.join(out, 'vendor/maplibre-gl-worker.mjs'));
-copy(from('maplibre-gl', 'dist/maplibre-gl.css'), path.join(out, 'vendor/maplibre-gl.css'));
-copy(from('maplibre-gl', 'LICENSE.txt'), path.join(out, 'vendor/maplibre-gl-LICENSE.txt'));
+// The map library (public/assets/vendor) is not copied here: it is committed as published, with its
+// version and checksums in vendor/SOURCE.txt, so installing this project does not pull in its own
+// dependencies (one of which fails npm's attestation check in CI).
 for (const [pkg, file] of [
   ['@fontsource-variable/figtree', 'figtree-latin-wght-normal.woff2'],
   ['@fontsource-variable/lexend', 'lexend-latin-wght-normal.woff2'],
